@@ -79,7 +79,8 @@
                             </span>
                         </td>
                         <td class="text-center">
-                            <div class="dropdown flex items-center justify-center" x-data="dropdown" @click.outside="open = false">
+                            <div class="flex items-center justify-center">
+                                <div class="dropdown inline-block" x-data="dropdown" @click.outside="open = false">
                                 <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-dark/70 hover:bg-gray-100 hover:text-primary dark:text-white-light/70 dark:hover:bg-dark/40 dark:hover:text-primary" @click="toggle">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                                         <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
@@ -112,6 +113,7 @@
                                         </form>
                                     </li>
                                 </ul>
+                                </div>
                             </div>
                         </td>
                     </tr>

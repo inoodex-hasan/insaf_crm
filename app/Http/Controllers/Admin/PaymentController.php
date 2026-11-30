@@ -79,51 +79,7 @@ class PaymentController extends Controller
 
             $payment = Payment::create($validated);
 
-            // NEW: Double-Entry Ledger Posting
-            if ($validated['payment_status'] === 'completed') {
-                $officeAccount = OfficeAccount::find($payment->office_account_id);
-                $period = AccountingPeriod::where('is_closed', false)
-                    ->orderBy('year', 'desc')
-                    ->orderBy('month', 'desc')
-                    ->first();
-
-                if ($officeAccount && $officeAccount->chart_of_account_id && $period) {
-                    $entry = JournalEntry::create([
-                        'period_id' => $period->id,
-                        'date' => $payment->payment_date ?? now(),
-                        'reference_number' => 'JV-PAY-' . $payment->receipt_number,
-                        'note' => 'Automated post for Student Payment: ' . $payment->receipt_number,
-                        'status' => 'posted',
-                        'created_by' => Auth::id(),
-                    ]);
-
-                    $payment->update(['journal_entry_id' => $entry->id]);
-
-                    // Debit Bank/Cash
-                    JournalEntryItem::create([
-                        'journal_entry_id' => $entry->id,
-                        'chart_of_account_id' => $officeAccount->chart_of_account_id,
-                        'debit' => $payment->amount,
-                        'credit' => 0,
-                        'description' => 'Payment received in ' . $officeAccount->account_name,
-                    ]);
-
-                    // Credit Student Fees Income (Finding dynamic head)
-                    $incomeHead = ChartOfAccount::where('name', 'like', '%Student Fee%')
-                        ->orWhere('code', '4001') // Common income code
-                        ->first() ?? ChartOfAccount::where('type', 'revenue')->first();
-
-                    if ($incomeHead) {
-                        JournalEntryItem::create([
-                            'journal_entry_id' => $entry->id,
-                            'chart_of_account_id' => $incomeHead->id,
-                            'debit' => 0,
-                            'credit' => $payment->amount,
-                            'description' => 'Student Payment Credit: ' . $application->student->first_name,
-                        ]);
-                    }
-                }
-            }
+            app(\App\Services\JournalService::class)->syncPaymentJournal($payment);
 
             DB::commit();
             return redirect()
@@ -158,6 +114,8 @@ class PaymentController extends Controller
 
         $payment->update($validated);
 
+        app(\App\Services\JournalService::class)->syncPaymentJournal($payment);
+
         return redirect()
             ->route('admin.payments.index')
             ->with('success', 'Payment updated successfully.');
@@ -169,9 +127,7 @@ class PaymentController extends Controller
 
         try {
             DB::beginTransaction();
-            if ($payment->journal_entry_id) {
-                JournalEntry::find($payment->journal_entry_id)?->delete();
-            }
+            app(\App\Services\JournalService::class)->deleteEntry($payment->journal_entry_id);
             $payment->delete();
             DB::commit();
 

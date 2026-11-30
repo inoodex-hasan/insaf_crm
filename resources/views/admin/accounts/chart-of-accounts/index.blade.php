@@ -114,7 +114,7 @@
                     {{-- Body --}}
                     <form :action="actionUrl" method="POST">
                         @csrf
-                        <input type="hidden" name="_method" x-show="isEdit" value="PUT">
+                        <input type="hidden" name="_method" :disabled="!isEdit" value="PUT">
 
                         <div class="p-5 space-y-4">
 

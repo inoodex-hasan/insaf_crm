@@ -109,6 +109,8 @@ class ExpenseApiController extends BaseApiController
 
         $expense = Expense::create($validated);
 
+        app(\App\Services\JournalService::class)->syncExpenseJournal($expense);
+
         // Update salary payment status if linked
         if ($expense->salary_id) {
             $salary = Salary::find($expense->salary_id);
@@ -160,6 +162,8 @@ class ExpenseApiController extends BaseApiController
 
         $expense->update($validated);
 
+        app(\App\Services\JournalService::class)->syncExpenseJournal($expense);
+
         // Re-check salary payment status if linked
         if ($expense->salary_id) {
             $salary = Salary::find($expense->salary_id);
@@ -195,7 +199,9 @@ class ExpenseApiController extends BaseApiController
 
         try {
             $salaryId = $expense->salary_id;
+            $journalEntryId = $expense->journal_entry_id;
             $expense->delete();
+            app(\App\Services\JournalService::class)->deleteEntry($journalEntryId);
 
             // Re-evaluate salary payment status if linked
             if ($salaryId) {

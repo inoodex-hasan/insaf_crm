@@ -131,6 +131,8 @@ class ExpenseController extends Controller
 
         $expense = Expense::create($validated);
 
+        app(\App\Services\JournalService::class)->syncExpenseJournal($expense);
+
         // Update salary payment status if linked
         if ($expense->salary_id) {
             $salary = Salary::find($expense->salary_id);
@@ -183,6 +185,8 @@ class ExpenseController extends Controller
 
         $expense->update($validated);
 
+        app(\App\Services\JournalService::class)->syncExpenseJournal($expense);
+
         return redirect()
             ->route('admin.expenses.index')
             ->with('success', 'Expense updated successfully.');
@@ -192,7 +196,11 @@ class ExpenseController extends Controller
     {
         $this->authorize('*accountant');
 
-        return $this->safeDelete($expense, 'admin.expenses.index', [], 'Expense deleted successfully.');
+        $journalEntryId = $expense->journal_entry_id;
+        $response = $this->safeDelete($expense, 'admin.expenses.index', [], 'Expense deleted successfully.');
+        app(\App\Services\JournalService::class)->deleteEntry($journalEntryId);
+
+        return $response;
     }
 
     public function downloadPdf(Expense $expense)
