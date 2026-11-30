@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\v1\LeadApiController;
 use App\Http\Controllers\Api\v1\AttendanceApiController;
 use App\Http\Controllers\Api\v1\DashboardApiController;
 use App\Http\Controllers\Api\v1\LookupApiController;
+use App\Http\Controllers\Api\v1\UserApiController;
 
 Route::prefix('v1')->group(function () {
     // Public Authentication
@@ -46,6 +47,19 @@ Route::prefix('v1')->group(function () {
             Route::get('me', [AuthController::class, 'me']);
             Route::put('profile', [AuthController::class, 'updateProfile']);
             Route::post('logout', [AuthController::class, 'logout']);
+        });
+
+        // User Accounts & Administration
+        Route::prefix('users')->group(function () {
+            Route::get('roles', [UserApiController::class, 'roles']);
+            Route::get('/', [UserApiController::class, 'index']);
+            Route::post('/', [UserApiController::class, 'store']);
+            Route::get('{user}', [UserApiController::class, 'show']);
+            Route::put('{user}', [UserApiController::class, 'update']);
+            Route::delete('{user}', [UserApiController::class, 'destroy']);
+            Route::post('{user}/toggle-status', [UserApiController::class, 'toggleStatus']);
+            Route::post('{user}/suspend', [UserApiController::class, 'suspend']);
+            Route::post('{user}/unsuspend', [UserApiController::class, 'unsuspend']);
         });
 
         // Partner Commissions (B2B University & Agency)
