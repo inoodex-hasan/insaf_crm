@@ -92,7 +92,7 @@ class LeadApiController extends BaseApiController
             'preferred_course' => 'nullable|exists:courses,id',
             'source' => 'nullable|string|max:255',
             'priority' => 'nullable|in:low,medium,high',
-            'next_follow_up_at' => 'nullable|date',
+            'next_follow_up_at' => 'nullable|date_format:Y-m-d',
             'notes' => 'nullable|string',
         ]);
 
@@ -152,7 +152,7 @@ class LeadApiController extends BaseApiController
             'source' => 'nullable|string|max:255',
             'status' => 'nullable|string',
             'priority' => 'nullable|in:low,medium,high',
-            'next_follow_up_at' => 'nullable|date',
+            'next_follow_up_at' => 'nullable|date_format:Y-m-d',
             'notes' => 'nullable|string',
         ]);
 
