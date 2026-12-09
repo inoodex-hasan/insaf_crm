@@ -12,6 +12,11 @@ use App\Http\Controllers\Api\v1\LeadApiController;
 use App\Http\Controllers\Api\v1\AttendanceApiController;
 use App\Http\Controllers\Api\v1\DashboardApiController;
 use App\Http\Controllers\Api\v1\LookupApiController;
+use App\Http\Controllers\Api\v1\CountryApiController;
+use App\Http\Controllers\Api\v1\UniversityApiController;
+use App\Http\Controllers\Api\v1\CourseApiController;
+use App\Http\Controllers\Api\v1\UserApiController;
+use App\Http\Controllers\Api\v1\VfsChecklistApiController;
 
 Route::prefix('v1')->group(function () {
     // Public Authentication
@@ -26,8 +31,23 @@ Route::prefix('v1')->group(function () {
 
         // Academic & Directory Endpoints (Direct REST)
         Route::get('countries', [LookupApiController::class, 'countries']);
+        Route::post('countries', [CountryApiController::class, 'store']);
+        Route::get('countries/{country}', [CountryApiController::class, 'show']);
+        Route::put('countries/{country}', [CountryApiController::class, 'update']);
+        Route::delete('countries/{country}', [CountryApiController::class, 'destroy']);
+
         Route::get('universities', [LookupApiController::class, 'universities']);
+        Route::post('universities', [UniversityApiController::class, 'store']);
+        Route::get('universities/{university}', [UniversityApiController::class, 'show']);
+        Route::put('universities/{university}', [UniversityApiController::class, 'update']);
+        Route::delete('universities/{university}', [UniversityApiController::class, 'destroy']);
+
         Route::get('courses', [LookupApiController::class, 'courses']);
+        Route::post('courses', [CourseApiController::class, 'store']);
+        Route::get('courses/{course}', [CourseApiController::class, 'show']);
+        Route::put('courses/{course}', [CourseApiController::class, 'update']);
+        Route::delete('courses/{course}', [CourseApiController::class, 'destroy']);
+
         Route::get('intakes', [LookupApiController::class, 'intakes']);
         Route::get('staff', [LookupApiController::class, 'staff']);
 
@@ -100,6 +120,7 @@ Route::prefix('v1')->group(function () {
         Route::prefix('applications')->group(function () {
             Route::get('/', [ApplicationApiController::class, 'index']);
             Route::post('/', [ApplicationApiController::class, 'store']);
+            Route::get('country-report', [ApplicationApiController::class, 'countryWiseReport']);
             Route::get('{application}', [ApplicationApiController::class, 'show']);
             Route::put('{application}', [ApplicationApiController::class, 'update']);
             Route::delete('{application}', [ApplicationApiController::class, 'destroy']);
@@ -123,6 +144,21 @@ Route::prefix('v1')->group(function () {
             Route::get('settings', [AttendanceApiController::class, 'settings']);
             Route::get('report', [AttendanceApiController::class, 'report']);
             Route::get('/', [AttendanceApiController::class, 'index']);
+        });
+
+        // VFS Checklists
+        Route::prefix('vfs-checklists')->group(function () {
+            Route::get('/', [VfsChecklistApiController::class, 'index']);
+            Route::get('overview', [VfsChecklistApiController::class, 'overview']);
+            Route::get('{application}', [VfsChecklistApiController::class, 'show']);
+            Route::put('{application}', [VfsChecklistApiController::class, 'update']);
+        });
+        Route::prefix('users')->group(function () {
+            Route::get('/', [UserApiController::class, 'index']);
+            Route::post('/', [UserApiController::class, 'store']);
+            Route::get('{user}', [UserApiController::class, 'show']);
+            Route::put('{user}', [UserApiController::class, 'update']);
+            Route::delete('{user}', [UserApiController::class, 'destroy']);
         });
     });
 });

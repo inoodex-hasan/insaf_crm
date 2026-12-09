@@ -10,6 +10,7 @@ use App\Notifications\NewApplicationNotification;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
 class ApplicationApiController extends BaseApiController
@@ -79,6 +80,65 @@ class ApplicationApiController extends BaseApiController
             ApplicationResource::collection($applications),
             'Applications retrieved successfully.'
         );
+    }
+
+    /**
+     * Country-wise student applications summary report.
+     */
+    public function countryWiseReport(Request $request): JsonResponse
+    {
+        $this->authorize('*application');
+
+        $query = DB::table('applications')
+            ->join('universities', 'applications.university_id', '=', 'universities.id')
+            ->join('countries', 'universities.country_id', '=', 'countries.id');
+
+        if ($countryId = $request->get('country_id')) {
+            $query->where('countries.id', $countryId);
+        }
+
+        if ($status = $request->get('status')) {
+            $query->where('applications.status', $status);
+        }
+
+        if ($visaStatus = $request->get('visa_status')) {
+            $query->where('applications.visa_status', $visaStatus);
+        }
+
+        if ($fromDate = $request->get('from_date')) {
+            $query->whereDate('applications.created_at', '>=', $fromDate);
+        }
+
+        if ($toDate = $request->get('to_date')) {
+            $query->whereDate('applications.created_at', '<=', $toDate);
+        }
+
+        $rows = $query
+            ->select(
+                'countries.id as country_id',
+                'countries.name as country_name',
+                'countries.code as country_code',
+                DB::raw('COUNT(applications.id) as total_applications'),
+                DB::raw('COUNT(DISTINCT applications.student_id) as total_students'),
+                DB::raw('SUM(CASE WHEN applications.offer_letter_received = 1 THEN 1 ELSE 0 END) as offer_letters_received'),
+                DB::raw("SUM(CASE WHEN applications.visa_status = 'approved' THEN 1 ELSE 0 END) as visa_approved"),
+                DB::raw("SUM(CASE WHEN applications.visa_status = 'rejected' THEN 1 ELSE 0 END) as visa_rejected")
+            )
+            ->groupBy('countries.id', 'countries.name', 'countries.code')
+            ->orderByDesc('total_applications')
+            ->get();
+
+        return $this->sendResponse([
+            'summary' => [
+                'total_countries' => $rows->count(),
+                'total_applications' => (int) $rows->sum('total_applications'),
+                'total_students' => (int) $rows->sum('total_students'),
+                'offer_letters_received' => (int) $rows->sum('offer_letters_received'),
+                'visa_approved' => (int) $rows->sum('visa_approved'),
+                'visa_rejected' => (int) $rows->sum('visa_rejected'),
+            ],
+            'countries' => $rows,
+        ], 'Country-wise student applications report retrieved successfully.');
     }
 
     /**
