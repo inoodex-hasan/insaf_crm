@@ -17,6 +17,12 @@ use App\Http\Controllers\Api\v1\UniversityApiController;
 use App\Http\Controllers\Api\v1\CourseApiController;
 use App\Http\Controllers\Api\v1\UserApiController;
 use App\Http\Controllers\Api\v1\VfsChecklistApiController;
+use App\Http\Controllers\Api\v1\PaymentApiController;
+use App\Http\Controllers\Api\v1\InvoiceApiController;
+use App\Http\Controllers\Api\v1\DigitalMarketingApiController;
+use App\Http\Controllers\Api\v1\DocumentApiController;
+use App\Http\Controllers\Api\v1\CommissionApiController;
+use App\Http\Controllers\Api\v1\AccountingApiController;
 
 Route::prefix('v1')->group(function () {
     // Public Authentication
@@ -116,6 +122,91 @@ Route::prefix('v1')->group(function () {
             Route::get('{officeAccount}', [OfficeAccountApiController::class, 'show']);
             Route::put('{officeAccount}', [OfficeAccountApiController::class, 'update']);
             Route::delete('{officeAccount}', [OfficeAccountApiController::class, 'destroy']);
+        });
+
+        // Student Payments
+        Route::prefix('payments')->group(function () {
+            Route::get('/', [PaymentApiController::class, 'index']);
+            Route::post('/', [PaymentApiController::class, 'store']);
+            Route::get('{payment}', [PaymentApiController::class, 'show']);
+            Route::put('{payment}', [PaymentApiController::class, 'update']);
+            Route::delete('{payment}', [PaymentApiController::class, 'destroy']);
+        });
+
+        // Invoices
+        Route::prefix('invoices')->group(function () {
+            Route::get('/', [InvoiceApiController::class, 'index']);
+            Route::post('/', [InvoiceApiController::class, 'store']);
+            Route::get('{invoice}', [InvoiceApiController::class, 'show']);
+            Route::put('{invoice}', [InvoiceApiController::class, 'update']);
+            Route::delete('{invoice}', [InvoiceApiController::class, 'destroy']);
+        });
+
+        // Digital Marketing (Campaigns, Posters, Videos)
+        Route::prefix('digital-marketing')->group(function () {
+            Route::get('campaigns', [DigitalMarketingApiController::class, 'campaigns']);
+            Route::post('campaigns', [DigitalMarketingApiController::class, 'storeCampaign']);
+            Route::put('campaigns/{campaign}', [DigitalMarketingApiController::class, 'updateCampaign']);
+            Route::delete('campaigns/{campaign}', [DigitalMarketingApiController::class, 'destroyCampaign']);
+            Route::post('campaigns/{campaign}/toggle-boosting', [DigitalMarketingApiController::class, 'toggleBoosting']);
+
+            Route::get('posters', [DigitalMarketingApiController::class, 'posters']);
+            Route::post('posters', [DigitalMarketingApiController::class, 'storePoster']);
+            Route::put('posters/{poster}', [DigitalMarketingApiController::class, 'updatePoster']);
+            Route::delete('posters/{poster}', [DigitalMarketingApiController::class, 'destroyPoster']);
+
+            Route::get('videos', [DigitalMarketingApiController::class, 'videos']);
+            Route::post('videos', [DigitalMarketingApiController::class, 'storeVideo']);
+            Route::put('videos/{video}', [DigitalMarketingApiController::class, 'updateVideo']);
+            Route::delete('videos/{video}', [DigitalMarketingApiController::class, 'destroyVideo']);
+        });
+
+        // Documents & Learning Resources
+        Route::prefix('documents')->group(function () {
+            Route::get('/', [DocumentApiController::class, 'index']);
+            Route::post('/', [DocumentApiController::class, 'store']);
+            Route::get('{document}', [DocumentApiController::class, 'show']);
+            Route::delete('{document}', [DocumentApiController::class, 'destroy']);
+        });
+
+        // Staff Commissions (Admin)
+        Route::prefix('commissions')->group(function () {
+            Route::get('/', [CommissionApiController::class, 'index']);
+            Route::post('/', [CommissionApiController::class, 'store']);
+            Route::get('{commission}', [CommissionApiController::class, 'show']);
+            Route::post('{commission}/approve', [CommissionApiController::class, 'approve']);
+            Route::post('{commission}/reject', [CommissionApiController::class, 'reject']);
+            Route::post('{commission}/mark-paid', [CommissionApiController::class, 'markPaid']);
+            Route::delete('{commission}', [CommissionApiController::class, 'destroy']);
+        });
+
+        // My Commissions (Staff Self-Service)
+        Route::prefix('my-commissions')->group(function () {
+            Route::get('/', [CommissionApiController::class, 'myIndex']);
+            Route::get('claimable', [CommissionApiController::class, 'claimableApplications']);
+            Route::post('applications/{application}/claim', [CommissionApiController::class, 'storeClaim']);
+            Route::post('{commission}/cancel', [CommissionApiController::class, 'cancelClaim']);
+        });
+
+        // Accounting (Chart of Accounts, Journal Entries, Salaries, Periods, Reports)
+        Route::prefix('accounting')->group(function () {
+            Route::get('chart-of-accounts', [AccountingApiController::class, 'chartOfAccounts']);
+            Route::post('chart-of-accounts', [AccountingApiController::class, 'storeChartOfAccount']);
+            Route::put('chart-of-accounts/{account}', [AccountingApiController::class, 'updateChartOfAccount']);
+            Route::delete('chart-of-accounts/{account}', [AccountingApiController::class, 'destroyChartOfAccount']);
+
+            Route::get('journal-entries', [AccountingApiController::class, 'journalEntries']);
+            Route::post('journal-entries', [AccountingApiController::class, 'storeJournalEntry']);
+            Route::get('journal-entries/{journalEntry}', [AccountingApiController::class, 'showJournalEntry']);
+            Route::delete('journal-entries/{journalEntry}', [AccountingApiController::class, 'destroyJournalEntry']);
+
+            Route::get('salaries', [AccountingApiController::class, 'salaries']);
+            Route::post('salaries/{salary}/mark-paid', [AccountingApiController::class, 'markSalaryPaid']);
+
+            Route::get('periods', [AccountingApiController::class, 'periods']);
+
+            Route::get('reports/trial-balance', [AccountingApiController::class, 'trialBalance']);
+            Route::get('reports/income-statement', [AccountingApiController::class, 'incomeStatement']);
         });
 
         // Students Management & Dossier
