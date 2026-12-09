@@ -253,6 +253,18 @@
             </tbody>
         </table>
 
+        @php
+            $displayNotes = $payment->notes ?: ($invoice->notes ?? null);
+        @endphp
+        @if ($displayNotes)
+            <div class="status-note" style="margin-top: 25px; padding: 10px 15px; border-left: 4px solid #263a79; background-color: #eaecf2;">
+                <strong style="color: #263a79;">Note:</strong><br/>
+                @foreach (array_filter(explode("\n", $displayNotes)) as $i => $line)
+                    {{ $i + 1 }}. {{ trim($line) }}<br/>
+                @endforeach
+            </div>
+        @endif
+
         {{-- <div style="padding-top: 10px; font-size: 12px; color: #4361EE;">
             <div style="font-size: 14px; font-weight: bold;">Payment Method: @if ($payment->account) {{ $payment->account->account_type === 'cash' ? 'Office Cash' : 'Bank Transfer' }}@endif</div>
             @if ($payment->account && $payment->account->account_type !== 'cash')

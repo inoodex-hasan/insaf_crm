@@ -6,7 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{Auth, DB};
 use Illuminate\Validation\Rule;
 use App\Http\Controllers\Controller;
-use App\Models\{Expense, ChartOfAccount, OfficeAccount, Salary, User};
+use App\Models\{AttendanceSetting, Expense, ChartOfAccount, OfficeAccount, Salary, User};
+use App\Services\AttendanceService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -105,7 +106,11 @@ class SalaryController extends Controller
 
     public function destroy(Salary $salary)
     {
-        return $this->safeDelete($salary, 'admin.salaries.index', [], 'Salary record deleted successfully.');
+        $journalEntryId = $salary->journal_entry_id;
+        $response = $this->safeDelete($salary, 'admin.salaries.index', [], 'Salary record deleted successfully.');
+        app(\App\Services\JournalService::class)->deleteEntry($journalEntryId);
+
+        return $response;
     }
 
     public function markAsPaid(Request $request, Salary $salary)
@@ -128,6 +133,8 @@ class SalaryController extends Controller
             'transaction_id' => $validated['transaction_id'] ?? null,
             'notes' => $validated['notes'] ?? $salary->notes,
         ]);
+
+        app(\App\Services\JournalService::class)->syncSalaryJournal($salary);
 
         return redirect()
             ->route('admin.salaries.show', $salary->id)
@@ -486,6 +493,8 @@ class SalaryController extends Controller
                     'created_by' => auth()->id(),
                     'notes' => $validated['notes'],
                 ]);
+
+                app(\App\Services\JournalService::class)->syncExpenseJournal($expense);
 
                 // Update salary status
                 $salary->paid_amount = $salary->net_salary;
