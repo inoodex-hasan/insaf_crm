@@ -173,18 +173,16 @@
     <!-- Results Data Table -->
     <div class="panel mt-5 p-0">
         <div class="table-responsive overflow-x-auto min-h-[280px]" style="min-height: 280px;">
-            <table class="table-hover w-full table-auto text-left text-sm">
-                <thead class="bg-gray-50 dark:bg-[#1b2e4b] text-xs uppercase text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">
+            <table class="table-hover w-full table-auto text-left text-xs">
+                <thead class="bg-gray-50 dark:bg-[#1b2e4b] text-[11px] uppercase text-gray-600 dark:text-gray-300 border-b border-gray-200 dark:border-gray-700">
                     <tr>
-                        <th class="py-3 px-4">Student</th>
-                        <th class="py-3 px-3">Contact</th>
-                        <th class="py-3 px-3">Passport</th>
-                        <th class="py-3 px-3">Destination & Course</th>
-                        <th class="py-3 px-3">Parents & Sponsor</th>
-                        <th class="py-3 px-3">Payments</th>
-                        <th class="py-3 px-3 min-w-[200px]">Remarks (Country Based)</th>
-                        <th class="py-3 px-3 min-w-[160px]">Notes</th>
-                        <th class="py-3 px-3 text-center">Action</th>
+                        <th class="py-2.5 px-2.5">Student</th>
+                        <th class="py-2.5 px-2">Contact</th>
+                        <th class="py-2.5 px-2">Destination & Course</th>
+                        <th class="py-2.5 px-2">Parents & Sponsor</th>
+                        <th class="py-2.5 px-2">Payments</th>
+                        <th class="py-2.5 px-2 min-w-[140px]">Remarks</th>
+                        <th class="py-2.5 px-2 min-w-[130px]">Notes</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -198,22 +196,24 @@
                         @endphp
                         <tr class="hover:bg-gray-50/80 dark:hover:bg-[#1a2941] transition-colors" id="student-row-{{ $student->id }}">
                             <!-- Student Info -->
-                            <td class="py-3 px-4">
-                                <div class="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                                    <span class="inline-flex items-center justify-center h-8 w-8 rounded-full bg-primary/10 text-primary font-bold text-xs">
+                            <td class="py-2.5 px-2.5">
+                                <div class="font-semibold text-gray-900 dark:text-white flex items-center gap-1.5">
+                                    <span class="inline-flex items-center justify-center h-7 w-7 shrink-0 rounded-full bg-primary/10 text-primary font-bold text-[11px]">
                                         {{ strtoupper(substr($student->first_name, 0, 1) . substr($student->last_name, 0, 1)) }}
                                     </span>
                                     <div>
                                         <a href="{{ route('admin.students.show', $student->id) }}" class="hover:text-primary hover:underline">
                                             {{ $student->full_name }}
                                         </a>
-                                        <div class="text-[11px] text-gray-400 font-normal">ID: #{{ $student->id }}</div>
+                                        <div class="text-[11px] text-gray-500 dark:text-gray-400 font-mono font-normal">
+                                            Passport: {{ $student->passport_number ?: 'N/A' }}
+                                        </div>
                                     </div>
                                 </div>
                             </td>
 
                             <!-- Contact -->
-                            <td class="py-3 px-3">
+                            <td class="py-2.5 px-2">
                                 <div class="font-medium text-gray-800 dark:text-gray-200">
                                     <a href="tel:{{ $student->phone }}" class="hover:text-primary flex items-center gap-1">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-primary shrink-0">
@@ -229,24 +229,8 @@
                                 @endif
                             </td>
 
-                            <!-- Passport -->
-                            <td class="py-3 px-3">
-                                @if($student->passport_number)
-                                    <span class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200">
-                                        {{ $student->passport_number }}
-                                    </span>
-                                    @if($student->passport_validity)
-                                        <div class="text-[11px] text-gray-400 mt-0.5">
-                                            Exp: {{ $student->passport_validity->format('d M Y') }}
-                                        </div>
-                                    @endif
-                                @else
-                                    <span class="text-xs text-gray-400 italic">Not recorded</span>
-                                @endif
-                            </td>
-
                             <!-- Destination & Academic -->
-                            <td class="py-3 px-3">
+                            <td class="py-2.5 px-2">
                                 <div>
                                     @if($student->country)
                                         <span class="badge badge-outline-primary text-[11px] px-2 py-0.5 font-semibold">
@@ -267,7 +251,7 @@
                             </td>
 
                             <!-- Parents & Sponsor -->
-                            <td class="py-3 px-3">
+                            <td class="py-2.5 px-2">
                                 <div class="text-xs">
                                     @if($student->father_name)
                                         <div><span class="text-gray-400">Father:</span> <span class="font-medium text-gray-800 dark:text-gray-200">{{ $student->father_name }}</span></div>
@@ -288,7 +272,7 @@
                             </td>
 
                             <!-- Payments & Dynamic Status Dropdown -->
-                            <td class="py-3 px-3">
+                            <td class="py-2.5 px-2">
                                 <div class="text-xs" style="min-width: 140px;">
                                     <div class="flex items-center justify-between text-[11px] mb-1">
                                         <span><span class="text-gray-400">Pkg:</span> <span class="font-semibold">{{ number_format($package, 0) }}</span></span>
@@ -314,7 +298,7 @@
                             </td>
 
                             <!-- Dynamic Remarks Dropdown -->
-                            <td class="py-3 px-3">
+                            <td class="py-2.5 px-2">
                                 <div class="relative">
                                     <select class="form-select text-xs py-1.5 pr-8 w-full border-gray-300 dark:border-gray-700 bg-white dark:bg-[#121e32]"
                                         @change="updateRemarks({{ $student->id }}, $event.target.value)">
@@ -335,7 +319,7 @@
                             </td>
 
                             <!-- Notes Field -->
-                            <td class="py-3 px-3">
+                            <td class="py-2.5 px-2">
                                 <div class="flex items-center gap-1.5" style="display: flex; align-items: center; gap: 6px; white-space: nowrap;">
                                     <span class="text-xs text-gray-700 dark:text-gray-300" id="notes-text-{{ $student->id }}" style="display: inline-block; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25;">
                                         {{ Str::limit($student->notes, 15) ?: 'N/A' }}
@@ -353,52 +337,6 @@
                                 </div>
                             </td>
 
-                            <!-- Actions -->
-                            <td class="py-3 px-3 text-center whitespace-nowrap">
-                                <div class="dropdown flex items-center justify-center" x-data="dropdown" @click.outside="open = false">
-                                    <button type="button" class="flex h-8 w-8 items-center justify-center rounded-full text-dark/70 hover:bg-gray-100 hover:text-primary dark:text-white-light/70 dark:hover:bg-dark/40 dark:hover:text-primary" @click="toggle">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                            <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
-                                        </svg>
-                                    </button>
-                                    <ul x-cloak x-show="open" x-transition x-transition.duration.300ms :class="openUp ? 'bottom-full mb-1' : 'top-full mt-1'" class="ltr:right-0 rtl:left-0 !z-50 whitespace-nowrap shadow-lg">
-                                        <li>
-                                            <a href="{{ route('admin.students.show', $student->id) }}" @click="toggle">
-                                                <svg class="h-4 w-4 ltr:mr-2 rtl:ml-2 text-info" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                                    <circle cx="12" cy="12" r="3"></circle>
-                                                </svg>
-                                                View
-                                            </a>
-                                        </li>
-                                        @can('*consultant')
-                                            <li>
-                                                <a href="{{ route('admin.students.edit', $student->id) }}" @click="toggle">
-                                                    <svg class="h-4 w-4 ltr:mr-2 rtl:ml-2 text-primary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                                    </svg>
-                                                    Edit
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <form action="{{ route('admin.students.destroy', $student->id) }}" method="POST"
-                                                    onsubmit="return confirm('Delete this student?');" class="m-0">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="flex w-full items-center px-4 py-2 text-left text-danger hover:!bg-danger/10 hover:!text-danger">
-                                                        <svg class="h-4 w-4 ltr:mr-2 rtl:ml-2 text-danger" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                                            <polyline points="3 6 5 6 21 6"></polyline>
-                                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                                                        </svg>
-                                                        Delete
-                                                    </button>
-                                                </form>
-                                            </li>
-                                        @endcan
-                                    </ul>
-                                </div>
-                            </td>
                         </tr>
                     @empty
                         <tr>

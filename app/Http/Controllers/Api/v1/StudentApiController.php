@@ -11,7 +11,8 @@ use App\Models\CourseIntake;
 use App\Models\Student;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\{Request, Response};
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
@@ -162,7 +163,9 @@ class StudentApiController extends BaseApiController
             'creator',
             'applications.university',
             'applications.course',
-            'payments',
+            'applications.vfsChecklist',
+            'payments.account',
+            'invoices',
             'activities.user',
         ]);
 
@@ -246,7 +249,10 @@ class StudentApiController extends BaseApiController
             'creator',
             'applications.university',
             'applications.course',
-            'payments',
+            'applications.vfsChecklist',
+            'payments.account',
+            'invoices',
+            'activities.user',
         ]);
 
         return $this->sendResponse(
@@ -277,6 +283,67 @@ class StudentApiController extends BaseApiController
             'remarks' => $student->remarks,
             'notes' => $student->notes,
         ], 'Student status and remarks updated successfully.');
+    }
+
+    /**
+     * Add an activity to a student's dossier.
+     */
+    public function storeActivity(Request $request, Student $student): JsonResponse
+    {
+        $this->authorize('*consultant');
+
+        $validated = $request->validate([
+            'type' => ['required', 'string', 'in:note,call,meeting,status_change,document,application,payment,vfs,system'],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $activity = $student->activities()->create([
+            'user_id' => $request->user()->id,
+            'type' => $validated['type'],
+            'title' => $validated['title'],
+            'description' => $validated['description'] ?? null,
+            'properties' => [
+                'logged_by_name' => $request->user()->name,
+                'logged_at' => now()->toDateTimeString(),
+            ],
+        ]);
+        $activity->load('user');
+
+        return $this->sendResponse([
+            'id' => $activity->id,
+            'student_id' => $activity->student_id,
+            'type' => $activity->type,
+            'title' => $activity->title,
+            'description' => $activity->description,
+            'properties' => $activity->properties,
+            'user' => [
+                'id' => $activity->user?->id,
+                'name' => $activity->user?->name,
+            ],
+            'created_at' => $activity->created_at?->toIso8601String(),
+        ], 'Activity logged successfully.', 201);
+    }
+
+    /**
+     * Delete an activity belonging to the specified student.
+     */
+    public function destroyActivity(Request $request, Student $student, \App\Models\StudentActivity $activity): JsonResponse
+    {
+        $this->authorize('*consultant');
+
+        if ($activity->student_id !== $student->id) {
+            return $this->sendError('Activity not found for this student.', [], 404);
+        }
+
+        $user = $request->user();
+        if ($activity->user_id && $activity->user_id !== $user->id && !$user->can('*admin')) {
+            return $this->sendError('You are not allowed to delete this activity.', [], 403);
+        }
+
+        $activity->delete();
+
+        return $this->sendResponse(null, 'Activity record deleted successfully.');
     }
 
     /**
@@ -319,6 +386,27 @@ class StudentApiController extends BaseApiController
     }
 
     /**
+     * Download student dossier as PDF.
+     */
+    public function downloadPdf(Student $student): Response
+    {
+        $this->authorize('*consultant');
+
+        $student->load([
+            'country',
+            'applications.university',
+            'applications.country',
+            'applications.course',
+            'payments',
+        ]);
+
+        $pdf = Pdf::loadView('admin.students.pdf.student-detail', compact('student'));
+        $filename = 'Student_' . str_replace(' ', '_', $student->full_name) . '_' . $student->id . '.pdf';
+
+        return $pdf->download($filename);
+    }
+
+    /**
      * Validation rules for student.
      */
     private function validateStudent(Request $request): array
@@ -334,6 +422,8 @@ class StudentApiController extends BaseApiController
             'phone' => ['required', 'string', 'max:50'],
             'dob' => ['nullable', 'date'],
             'country_id' => ['nullable', 'exists:countries,id'],
+            'current_stage' => ['nullable', 'string', 'in:lead,counseling,payment,application,offer,visa,enrolled'],
+            'current_status' => ['nullable', 'string', 'in:pending,applied,rejected,withdrawn,visa_processing,enrolled'],
             'assigned_marketing_id' => ['nullable', 'exists:users,id'],
             'assigned_consultant_id' => ['nullable', 'exists:users,id'],
             'assigned_application_id' => ['nullable', 'exists:users,id'],

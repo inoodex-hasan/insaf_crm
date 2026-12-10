@@ -5,13 +5,15 @@ namespace App\Http\Controllers\Api\v1;
 use App\Http\Controllers\Api\BaseApiController;
 use App\Http\Resources\v1\ApplicationResource;
 use App\Models\Application;
+use App\Models\Invoice;
 use App\Models\User;
 use App\Notifications\NewApplicationNotification;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\{Request, Response};
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Mpdf\Mpdf;
 
 class ApplicationApiController extends BaseApiController
 {
@@ -255,6 +257,79 @@ class ApplicationApiController extends BaseApiController
                 'payment_method' => $p->payment_method,
             ]),
         ], 'Invoice data retrieved successfully.');
+    }
+
+    /**
+     * Download Application summary PDF.
+     */
+    public function downloadPdf(Application $application): Response
+    {
+        $this->authorize('*application');
+
+        $application->load(['student', 'university', 'university.country', 'course', 'intake']);
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'margin_top' => 10,
+            'margin_bottom' => 10,
+        ]);
+
+        $html = view('admin.applications.pdf', compact('application'))->render();
+        $mpdf->WriteHTML($html);
+
+        return response($mpdf->Output('', 'S'), 200)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'attachment; filename="Application_' . $application->application_id . '.pdf"');
+    }
+
+    /**
+     * Get application balance (total_fee, total_paid, balance).
+     */
+    public function balance(Application $application): JsonResponse
+    {
+        $this->authorize('*accountant|*application|*consultant');
+
+        $totalPaid = (float) $application->payments()
+            ->whereIn('payment_status', ['pending', 'completed'])
+            ->sum('amount');
+
+        $totalFee = (float) ($application->total_fee ?? 0);
+
+        return $this->sendResponse([
+            'application_id' => $application->id,
+            'total_fee' => $totalFee,
+            'total_paid' => $totalPaid,
+            'balance' => round($totalFee - $totalPaid, 2),
+        ], 'Application balance retrieved successfully.');
+    }
+
+    /**
+     * Get linked invoices for an application.
+     */
+    public function linkedInvoices(Application $application): JsonResponse
+    {
+        $this->authorize('*accountant|*application|*consultant');
+
+        $invoices = Invoice::where('application_id', $application->id)
+            ->with(['payments' => fn($q) => $q->whereIn('payment_status', ['pending', 'completed'])])
+            ->latest('id')
+            ->get()
+            ->map(function ($inv) {
+                $paid = (float) $inv->payments->sum('amount');
+                return [
+                    'id' => $inv->id,
+                    'invoice_number' => $inv->invoice_number,
+                    'date' => $inv->date?->format('Y-m-d'),
+                    'due_date' => $inv->due_date?->format('Y-m-d'),
+                    'total_amount' => (float) $inv->total_amount,
+                    'paid_amount' => $paid,
+                    'due_amount' => round(max(0, (float) $inv->total_amount - $paid), 2),
+                    'status' => $inv->status,
+                ];
+            });
+
+        return $this->sendResponse($invoices, 'Application invoices retrieved successfully.');
     }
 
     /**

@@ -208,6 +208,17 @@
                                                 </li>
                                                 @can('*marketing')
                                                     <li>
+                                                        <a href="{{ route('admin.students.create', ['lead_id' => $lead->id]) }}" @click="toggle">
+                                                            <svg class="h-4 w-4 ltr:mr-2 rtl:ml-2 text-success" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                                                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                                                <circle cx="8.5" cy="7" r="4"></circle>
+                                                                <line x1="20" y1="8" x2="20" y2="14"></line>
+                                                                <line x1="23" y1="11" x2="17" y2="11"></line>
+                                                            </svg>
+                                                            Convert to Student
+                                                        </a>
+                                                    </li>
+                                                    <li>
                                                         <a href="{{ route('admin.marketing.leads.edit', $lead->id) }}" @click="toggle">
                                                             <svg class="h-4 w-4 ltr:mr-2 rtl:ml-2 text-primary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
                                                                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>

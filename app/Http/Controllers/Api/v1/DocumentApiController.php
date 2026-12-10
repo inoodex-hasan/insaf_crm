@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\v1;
 
 use App\Http\Controllers\Api\BaseApiController;
+use App\Models\AgreementTemplate;
 use App\Models\LearningResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -97,5 +98,34 @@ class DocumentApiController extends BaseApiController
 
         $document->delete();
         return $this->sendResponse(null, 'Document deleted successfully.');
+    }
+
+    /**
+     * List active agreement, clearance, and declaration templates.
+     */
+    public function agreementTemplates(Request $request): JsonResponse
+    {
+        $query = AgreementTemplate::with('country:id,name')
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id');
+
+        if ($type = $request->get('type')) {
+            $query->where('type', $type);
+        }
+
+        if ($countryId = $request->get('country_id')) {
+            $query->where('country_id', $countryId);
+        }
+
+        return $this->sendResponse($query->get(), 'Agreement templates retrieved successfully.');
+    }
+
+    /**
+     * Generate agreement, clearance, or declaration as PDF or DOCX.
+     */
+    public function generateAgreement(Request $request)
+    {
+        return app(\App\Http\Controllers\Admin\LearningResourceController::class)->generateAgreement($request);
     }
 }

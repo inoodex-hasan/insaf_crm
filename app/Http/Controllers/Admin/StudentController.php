@@ -64,6 +64,7 @@ class StudentController extends Controller
 
         // Auto-assign marketing from lead's created_by if lead_id is provided
         $assignedMarketingId = null;
+        $lead = null;
         if ($request->has('lead_id')) {
             $lead = Lead::find($request->lead_id);
             if ($lead && $lead->created_by) {
@@ -71,7 +72,7 @@ class StudentController extends Controller
             }
         }
 
-        return view('admin.students.create', compact('users', 'countries', 'universities', 'assignedMarketingId'));
+        return view('admin.students.create', compact('users', 'countries', 'universities', 'assignedMarketingId', 'lead'));
     }
 
     public function store(Request $request)
@@ -80,6 +81,16 @@ class StudentController extends Controller
 
         $validated = $this->validateStudent($request);
         $validated['created_by'] = auth()->id();
+
+        if ($request->filled('lead_id')) {
+            $lead = Lead::find($request->lead_id);
+            if ($lead && empty($validated['assigned_marketing_id'])) {
+                $validated['assigned_marketing_id'] = $lead->created_by;
+            }
+        }
+        if (empty($validated['assigned_consultant_id'])) {
+            $validated['assigned_consultant_id'] = auth()->id();
+        }
 
         if ($request->hasFile('documents')) {
             $documents = [];
@@ -119,7 +130,7 @@ class StudentController extends Controller
 
     public function show(Student $student)
     {
-        $student->load(['marketingAssignee', 'consultantAssignee', 'applicationAssignee', 'creator', 'country', 'university', 'course', 'intake', 'applications.university', 'applications.course', 'applications.intake', 'payments', 'activities.user']);
+        $student->load(['marketingAssignee', 'consultantAssignee', 'applicationAssignee', 'creator', 'country', 'university', 'course', 'intake', 'applications.university', 'applications.course', 'applications.intake', 'payments.application', 'payments.account', 'payments.collector', 'invoices', 'activities.user']);
 
         $agreementTemplates = \App\Models\AgreementTemplate::where('is_active', true)
             ->where(function ($q) use ($student) {

@@ -13,6 +13,18 @@ class StudentDetailResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $latestApplication = $this->relationLoaded('applications')
+            ? $this->applications->sortByDesc('id')->first()
+            : null;
+        $vfsChecklist = $latestApplication?->relationLoaded('vfsChecklist')
+            ? $latestApplication->vfsChecklist
+            : collect();
+        $vfsStatus = $latestApplication
+            ? ($vfsChecklist->isEmpty()
+                ? 'not_started'
+                : ($vfsChecklist->every(fn ($item) => $item->is_checked) ? 'completed' : 'in_progress'))
+            : null;
+
         // Build document URLs safely
         $formattedDocuments = [];
         if (!empty($this->documents) && is_array($this->documents)) {
@@ -60,6 +72,10 @@ class StudentDetailResource extends JsonResource
             'remarks' => $this->remarks,
             'available_remarks' => $this->available_remarks,
             'notes' => $this->notes,
+            'current_status' => $this->getAttribute('current_status'),
+            'current_stage' => $this->getAttribute('current_stage'),
+            'calculated_payment_status' => $this->calculated_payment_status,
+            'vfs_status' => $vfsStatus,
 
             'country' => $this->whenLoaded('country', function () {
                 return [
@@ -117,7 +133,41 @@ class StudentDetailResource extends JsonResource
                         'course' => $app->course?->name,
                         'status' => $app->status,
                         'visa_status' => $app->visa_status,
+                        'vfs_status' => $app->vfsChecklist->isEmpty()
+                            ? 'not_started'
+                            : ($app->vfsChecklist->every(fn ($item) => $item->is_checked) ? 'completed' : 'in_progress'),
                         'created_at' => $app->created_at?->format('Y-m-d'),
+                    ];
+                });
+            }),
+
+            'invoices' => $this->whenLoaded('invoices', function () {
+                return $this->invoices->map(function ($invoice) {
+                    return [
+                        'id' => $invoice->id,
+                        'invoice_number' => $invoice->invoice_number,
+                        'date' => $invoice->date?->format('Y-m-d'),
+                        'due_date' => $invoice->due_date?->format('Y-m-d'),
+                        'total_amount' => (float) $invoice->total_amount,
+                        'status' => $invoice->status,
+                        'notes' => $invoice->notes,
+                    ];
+                });
+            }),
+
+            'activities' => $this->whenLoaded('activities', function () {
+                return $this->activities->map(function ($activity) {
+                    return [
+                        'id' => $activity->id,
+                        'type' => $activity->type,
+                        'title' => $activity->title,
+                        'description' => $activity->description,
+                        'properties' => $activity->properties,
+                        'user' => $activity->user ? [
+                            'id' => $activity->user->id,
+                            'name' => $activity->user->name,
+                        ] : null,
+                        'created_at' => $activity->created_at?->toIso8601String(),
                     ];
                 });
             }),
@@ -130,6 +180,14 @@ class StudentDetailResource extends JsonResource
                         'payment_date' => $p->payment_date?->format('Y-m-d'),
                         'payment_method' => $p->payment_method,
                         'reference_number' => $p->reference_number,
+                        'receipt_number' => $p->receipt_number,
+                        'payment_status' => $p->payment_status,
+                        'payment_type' => $p->payment_type,
+                        'account' => $p->account ? [
+                            'id' => $p->account->id,
+                            'name' => $p->account->account_name,
+                            'type' => $p->account->account_type,
+                        ] : null,
                     ];
                 });
             }),

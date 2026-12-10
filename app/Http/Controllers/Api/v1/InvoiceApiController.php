@@ -5,8 +5,9 @@ namespace App\Http\Controllers\Api\v1;
 use App\Http\Controllers\Api\BaseApiController;
 use App\Models\{Application, Invoice, InvoiceItem};
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\{Request, Response};
 use Illuminate\Support\Facades\{DB, Validator};
+use Mpdf\Mpdf;
 
 class InvoiceApiController extends BaseApiController
 {
@@ -98,6 +99,42 @@ class InvoiceApiController extends BaseApiController
                     'tax_amount' => 0.00,
                     'total' => $subtotal,
                 ]);
+            }
+
+            if ($totalAmount > 0) {
+                $journalService = app(\App\Services\JournalService::class);
+                $receivableAccount = $journalService->resolveAccountByCode('1100', 'asset');
+
+                if ($receivableAccount) {
+                    $lines = [[
+                        'chart_of_account_id' => $receivableAccount->id,
+                        'debit' => $totalAmount,
+                        'credit' => 0,
+                        'description' => 'Invoice ' . $invoice->invoice_number . ' receivable',
+                    ]];
+
+                    foreach ($validated['items'] as $item) {
+                        $subtotal = (float) $item['quantity'] * (float) $item['unit_price'];
+                        if ($subtotal > 0) {
+                            $lines[] = [
+                                'chart_of_account_id' => $item['chart_of_account_id'],
+                                'debit' => 0,
+                                'credit' => $subtotal,
+                                'description' => $item['description'],
+                            ];
+                        }
+                    }
+
+                    $entry = $journalService->postEntry([
+                        'date' => $validated['date'],
+                        'reference_number' => $invoice->invoice_number,
+                        'note' => 'Auto-posted from API Invoice ' . $invoice->invoice_number,
+                    ], $lines);
+
+                    if (\Illuminate\Support\Facades\Schema::hasColumn('invoices', 'journal_entry_id')) {
+                        $invoice->update(['journal_entry_id' => $entry->id]);
+                    }
+                }
             }
 
             DB::commit();
@@ -200,5 +237,28 @@ class InvoiceApiController extends BaseApiController
         $seq = ($last && preg_match('/-(\d+)$/', $last, $m)) ? ((int) $m[1] + 1) : 1000;
 
         return $prefix . $seq;
+    }
+
+    public function downloadPdf(Invoice $invoice): Response
+    {
+        $this->authorize('*consultant|*application|*accountant');
+
+        $invoice->load(['student', 'university', 'university.country', 'course', 'intake', 'items']);
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'margin_top' => 0,
+            'margin_bottom' => 0,
+            'margin_left' => 0,
+            'margin_right' => 0,
+        ]);
+
+        $html = view('admin.accounts.invoices.pdf', compact('invoice'))->render();
+        $mpdf->WriteHTML($html);
+
+        return response($mpdf->Output('', 'S'), 200)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'attachment; filename="Invoice_' . $invoice->invoice_number . '.pdf"');
     }
 }

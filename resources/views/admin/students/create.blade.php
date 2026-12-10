@@ -106,11 +106,19 @@
     <div class="panel mt-6">
         <form action="{{ route('admin.students.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
+            @if(!empty($lead))
+                <input type="hidden" name="lead_id" value="{{ $lead->id }}" />
+                @php
+                    $leadNameParts = preg_split('/\s+/', trim($lead->student_name ?? ''), 2);
+                    $leadFirstName = $leadNameParts[0] ?? '';
+                    $leadLastName = $leadNameParts[1] ?? '';
+                @endphp
+            @endif
             <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <div class="form-group">
                     <label for="first_name">First Name <span class="text-danger">*</span></label>
                     <input type="text" name="first_name" id="first_name" class="form-input" required
-                        value="{{ old('first_name') }}" />
+                        value="{{ old('first_name', $leadFirstName ?? '') }}" />
                     @error('first_name')
                         <span class="text-danger text-sm">{{ $message }}</span>
                     @enderror
@@ -118,7 +126,7 @@
                 <div class="form-group">
                     <label for="last_name">Last Name <span class="text-danger">*</span></label>
                     <input type="text" name="last_name" id="last_name" class="form-input" required
-                        value="{{ old('last_name') }}" />
+                        value="{{ old('last_name', $leadLastName ?? '') }}" />
                     @error('last_name')
                         <span class="text-danger text-sm">{{ $message }}</span>
                     @enderror
@@ -141,7 +149,7 @@
                 </div>
                 <div class="form-group">
                     <label for="phone">Phone <span class="text-danger">*</span></label>
-                    <input type="text" name="phone" id="phone" class="form-input" required value="{{ old('phone') }}" />
+                    <input type="text" name="phone" id="phone" class="form-input" required value="{{ old('phone', $lead->phone ?? '') }}" />
                     @error('phone')
                         <span class="text-danger text-sm">{{ $message }}</span>
                     @enderror

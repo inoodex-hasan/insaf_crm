@@ -23,12 +23,23 @@ use App\Http\Controllers\Api\v1\DigitalMarketingApiController;
 use App\Http\Controllers\Api\v1\DocumentApiController;
 use App\Http\Controllers\Api\v1\CommissionApiController;
 use App\Http\Controllers\Api\v1\AccountingApiController;
+use App\Http\Controllers\Api\v1\NotificationApiController;
+use App\Http\Controllers\Api\v1\SearchProgramApiController;
+use App\Http\Controllers\Api\v1\MarketingDocumentApiController;
+use App\Http\Controllers\Api\v1\AdminUtilityApiController;
 
 Route::prefix('v1')->group(function () {
     // Public Authentication
     Route::prefix('auth')->group(function () {
         Route::post('login', [AuthController::class, 'login']);
     });
+
+    // Notifications
+    Route::get('notifications', [NotificationApiController::class, 'index']);
+    Route::get('notifications/unread-count', [NotificationApiController::class, 'unreadCount']);
+    Route::post('notifications/read-all', [NotificationApiController::class, 'markAllAsRead']);
+    Route::post('notifications/{id}/read', [NotificationApiController::class, 'markAsRead'])
+        ->whereUuid('id');
 
     // Protected Routes (Sanctum)
     Route::middleware('auth:sanctum')->group(function () {
@@ -71,6 +82,8 @@ Route::prefix('v1')->group(function () {
         Route::prefix('auth')->group(function () {
             Route::get('me', [AuthController::class, 'me']);
             Route::put('profile', [AuthController::class, 'updateProfile']);
+            Route::post('profile/photo', [AuthController::class, 'uploadProfilePhoto']);
+            Route::delete('profile/photo', [AuthController::class, 'deleteProfilePhoto']);
             Route::post('logout', [AuthController::class, 'logout']);
         });
 
@@ -110,7 +123,9 @@ Route::prefix('v1')->group(function () {
         Route::prefix('expenses')->group(function () {
             Route::get('/', [ExpenseApiController::class, 'index']);
             Route::post('/', [ExpenseApiController::class, 'store']);
+            Route::get('report', [ExpenseApiController::class, 'report']);
             Route::get('{expense}', [ExpenseApiController::class, 'show']);
+            Route::get('{expense}/pdf', [ExpenseApiController::class, 'downloadPdf']);
             Route::put('{expense}', [ExpenseApiController::class, 'update']);
             Route::delete('{expense}', [ExpenseApiController::class, 'destroy']);
         });
@@ -129,6 +144,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/', [PaymentApiController::class, 'index']);
             Route::post('/', [PaymentApiController::class, 'store']);
             Route::get('{payment}', [PaymentApiController::class, 'show']);
+            Route::get('{payment}/pdf', [PaymentApiController::class, 'downloadPdf']);
             Route::put('{payment}', [PaymentApiController::class, 'update']);
             Route::delete('{payment}', [PaymentApiController::class, 'destroy']);
         });
@@ -138,12 +154,15 @@ Route::prefix('v1')->group(function () {
             Route::get('/', [InvoiceApiController::class, 'index']);
             Route::post('/', [InvoiceApiController::class, 'store']);
             Route::get('{invoice}', [InvoiceApiController::class, 'show']);
+            Route::get('{invoice}/pdf', [InvoiceApiController::class, 'downloadPdf']);
             Route::put('{invoice}', [InvoiceApiController::class, 'update']);
             Route::delete('{invoice}', [InvoiceApiController::class, 'destroy']);
         });
 
-        // Digital Marketing (Campaigns, Posters, Videos)
+        // Digital Marketing (Campaigns, Posters, Videos, Documents)
         Route::prefix('digital-marketing')->group(function () {
+            Route::get('documents', [MarketingDocumentApiController::class, 'index']);
+            Route::post('documents', [MarketingDocumentApiController::class, 'store']);
             Route::get('campaigns', [DigitalMarketingApiController::class, 'campaigns']);
             Route::post('campaigns', [DigitalMarketingApiController::class, 'storeCampaign']);
             Route::put('campaigns/{campaign}', [DigitalMarketingApiController::class, 'updateCampaign']);
@@ -165,6 +184,8 @@ Route::prefix('v1')->group(function () {
         Route::prefix('documents')->group(function () {
             Route::get('/', [DocumentApiController::class, 'index']);
             Route::post('/', [DocumentApiController::class, 'store']);
+            Route::get('agreement-templates', [DocumentApiController::class, 'agreementTemplates']);
+            Route::post('generate-agreement', [DocumentApiController::class, 'generateAgreement']);
             Route::get('{document}', [DocumentApiController::class, 'show']);
             Route::delete('{document}', [DocumentApiController::class, 'destroy']);
         });
@@ -194,6 +215,7 @@ Route::prefix('v1')->group(function () {
             Route::post('chart-of-accounts', [AccountingApiController::class, 'storeChartOfAccount']);
             Route::put('chart-of-accounts/{account}', [AccountingApiController::class, 'updateChartOfAccount']);
             Route::delete('chart-of-accounts/{account}', [AccountingApiController::class, 'destroyChartOfAccount']);
+            Route::post('chart-of-accounts/{account}/toggle-status', [AccountingApiController::class, 'toggleChartOfAccountStatus']);
 
             Route::get('journal-entries', [AccountingApiController::class, 'journalEntries']);
             Route::post('journal-entries', [AccountingApiController::class, 'storeJournalEntry']);
@@ -201,12 +223,37 @@ Route::prefix('v1')->group(function () {
             Route::delete('journal-entries/{journalEntry}', [AccountingApiController::class, 'destroyJournalEntry']);
 
             Route::get('salaries', [AccountingApiController::class, 'salaries']);
+            Route::post('salaries', [AccountingApiController::class, 'storeSalary']);
+            Route::get('salaries/payroll-preview', [AccountingApiController::class, 'payrollPreview']);
+            Route::post('salaries/bulk-store', [AccountingApiController::class, 'bulkStoreSalaries']);
+            Route::post('salaries/bulk-pay', [AccountingApiController::class, 'bulkPaySalaries']);
+            Route::get('salaries/{salary}', [AccountingApiController::class, 'showSalary']);
+            Route::put('salaries/{salary}', [AccountingApiController::class, 'updateSalary']);
+            Route::delete('salaries/{salary}', [AccountingApiController::class, 'destroySalary']);
             Route::post('salaries/{salary}/mark-paid', [AccountingApiController::class, 'markSalaryPaid']);
 
             Route::get('periods', [AccountingApiController::class, 'periods']);
+            Route::post('periods', [AccountingApiController::class, 'storePeriod']);
+            Route::put('periods/{period}', [AccountingApiController::class, 'updatePeriod']);
+            Route::delete('periods/{period}', [AccountingApiController::class, 'destroyPeriod']);
+
+            Route::get('budgets', [AccountingApiController::class, 'budgets']);
+            Route::post('budgets', [AccountingApiController::class, 'storeBudget']);
+            Route::put('budgets/{budget}', [AccountingApiController::class, 'updateBudget']);
+            Route::delete('budgets/{budget}', [AccountingApiController::class, 'destroyBudget']);
+
+            Route::get('reconciliations', [AccountingApiController::class, 'reconciliations']);
+            Route::post('reconciliations', [AccountingApiController::class, 'storeReconciliation']);
+            Route::get('reconciliations/{reconciliation}', [AccountingApiController::class, 'showReconciliation']);
+            Route::delete('reconciliations/{reconciliation}', [AccountingApiController::class, 'destroyReconciliation']);
+            Route::post('reconciliations/{reconciliation}/match', [AccountingApiController::class, 'matchReconciliationItem']);
+            Route::post('reconciliations/{reconciliation}/unmatch', [AccountingApiController::class, 'unmatchReconciliationItem']);
+            Route::post('reconciliations/{reconciliation}/close', [AccountingApiController::class, 'closeReconciliation']);
 
             Route::get('reports/trial-balance', [AccountingApiController::class, 'trialBalance']);
             Route::get('reports/income-statement', [AccountingApiController::class, 'incomeStatement']);
+            Route::get('reports/balance-sheet', [AccountingApiController::class, 'balanceSheet']);
+            Route::get('reports/cashflow-summary', [AccountingApiController::class, 'cashflowSummary']);
         });
 
         // Students Management & Dossier
@@ -215,9 +262,20 @@ Route::prefix('v1')->group(function () {
             Route::post('/', [StudentApiController::class, 'store']);
             Route::get('country-remarks', [StudentApiController::class, 'countryRemarks']);
             Route::get('{student}', [StudentApiController::class, 'show']);
+            Route::get('{student}/pdf', [StudentApiController::class, 'downloadPdf']);
             Route::put('{student}', [StudentApiController::class, 'update']);
             Route::patch('{student}/quick-update', [StudentApiController::class, 'quickUpdate']);
+            Route::post('{student}/activities', [StudentApiController::class, 'storeActivity']);
+            Route::delete('{student}/activities/{activity}', [StudentApiController::class, 'destroyActivity']);
             Route::delete('{student}', [StudentApiController::class, 'destroy']);
+        });
+
+        // Program Search & Costing Quotation
+        Route::prefix('search-program')->group(function () {
+            Route::get('/', [SearchProgramApiController::class, 'index']);
+            Route::get('settings', [SearchProgramApiController::class, 'settings']);
+            Route::post('save-student-costing', [SearchProgramApiController::class, 'saveStudentCosting']);
+            Route::match(['GET', 'POST'], 'quotation', [SearchProgramApiController::class, 'quotation']);
         });
 
         // Student Applications
@@ -229,6 +287,9 @@ Route::prefix('v1')->group(function () {
             Route::put('{application}', [ApplicationApiController::class, 'update']);
             Route::delete('{application}', [ApplicationApiController::class, 'destroy']);
             Route::get('{application}/invoice', [ApplicationApiController::class, 'invoiceData']);
+            Route::get('{application}/pdf', [ApplicationApiController::class, 'downloadPdf']);
+            Route::get('{application}/balance', [ApplicationApiController::class, 'balance']);
+            Route::get('{application}/invoices', [ApplicationApiController::class, 'linkedInvoices']);
         });
 
         // Leads & Marketing Acquisition
@@ -246,6 +307,9 @@ Route::prefix('v1')->group(function () {
             Route::post('check-out', [AttendanceApiController::class, 'checkOut']);
             Route::get('my', [AttendanceApiController::class, 'myAttendance']);
             Route::get('settings', [AttendanceApiController::class, 'settings']);
+            Route::put('settings', [AttendanceApiController::class, 'updateSettings']);
+            Route::post('manual', [AttendanceApiController::class, 'storeManual']);
+            Route::put('{attendance}/adjust', [AttendanceApiController::class, 'adjust']);
             Route::get('report', [AttendanceApiController::class, 'report']);
             Route::get('/', [AttendanceApiController::class, 'index']);
         });
@@ -254,15 +318,63 @@ Route::prefix('v1')->group(function () {
         Route::prefix('vfs-checklists')->group(function () {
             Route::get('/', [VfsChecklistApiController::class, 'index']);
             Route::get('overview', [VfsChecklistApiController::class, 'overview']);
+            Route::get('templates', [VfsChecklistApiController::class, 'templates']);
+            Route::post('templates', [VfsChecklistApiController::class, 'storeTemplate']);
+            Route::put('templates/{template}', [VfsChecklistApiController::class, 'updateTemplate']);
+            Route::delete('templates/{template}', [VfsChecklistApiController::class, 'deleteTemplate']);
+            Route::post('{application}/items', [VfsChecklistApiController::class, 'storeItem']);
+            Route::delete('items/{item}', [VfsChecklistApiController::class, 'deleteItem']);
+            Route::post('{application}/bulk-check', [VfsChecklistApiController::class, 'bulkCheck']);
+            Route::post('{application}/bulk-uncheck', [VfsChecklistApiController::class, 'bulkUncheck']);
+            Route::post('{application}/reset-templates', [VfsChecklistApiController::class, 'resetToTemplates']);
+            Route::post('{application}/sync-templates', [VfsChecklistApiController::class, 'syncWithTemplates']);
             Route::get('{application}', [VfsChecklistApiController::class, 'show']);
             Route::put('{application}', [VfsChecklistApiController::class, 'update']);
         });
-        Route::prefix('users')->group(function () {
-            Route::get('/', [UserApiController::class, 'index']);
-            Route::post('/', [UserApiController::class, 'store']);
-            Route::get('{user}', [UserApiController::class, 'show']);
-            Route::put('{user}', [UserApiController::class, 'update']);
-            Route::delete('{user}', [UserApiController::class, 'destroy']);
+
+        // Master Configuration & Admin Utilities
+        Route::prefix('admin')->group(function () {
+            Route::get('course-intakes', [AdminUtilityApiController::class, 'courseIntakes']);
+            Route::post('course-intakes', [AdminUtilityApiController::class, 'storeCourseIntake']);
+            Route::put('course-intakes/{intake}', [AdminUtilityApiController::class, 'updateCourseIntake']);
+            Route::delete('course-intakes/{intake}', [AdminUtilityApiController::class, 'destroyCourseIntake']);
+
+            Route::get('roles', [AdminUtilityApiController::class, 'roles']);
+            Route::post('roles', [AdminUtilityApiController::class, 'storeRole']);
+            Route::put('roles/{role}', [AdminUtilityApiController::class, 'updateRole']);
+            Route::delete('roles/{role}', [AdminUtilityApiController::class, 'destroyRole']);
+            Route::get('privileges', [AdminUtilityApiController::class, 'privileges']);
+
+            Route::get('currencies', [AdminUtilityApiController::class, 'currencies']);
+            Route::post('currencies', [AdminUtilityApiController::class, 'storeCurrency']);
+            Route::put('currencies/{currency}', [AdminUtilityApiController::class, 'updateCurrency']);
+            Route::delete('currencies/{currency}', [AdminUtilityApiController::class, 'destroyCurrency']);
+
+            Route::get('country-remarks', [AdminUtilityApiController::class, 'countryRemarks']);
+            Route::post('country-remarks', [AdminUtilityApiController::class, 'storeCountryRemark']);
+            Route::put('country-remarks/{countryRemark}', [AdminUtilityApiController::class, 'updateCountryRemark']);
+            Route::delete('country-remarks/{countryRemark}', [AdminUtilityApiController::class, 'destroyCountryRemark']);
+            Route::post('country-remarks/{countryRemark}/toggle-status', [AdminUtilityApiController::class, 'toggleCountryRemarkStatus']);
+
+            Route::get('student-payment-statuses', [AdminUtilityApiController::class, 'studentPaymentStatuses']);
+            Route::post('student-payment-statuses', [AdminUtilityApiController::class, 'storeStudentPaymentStatus']);
+            Route::put('student-payment-statuses/{studentPaymentStatus}', [AdminUtilityApiController::class, 'updateStudentPaymentStatus']);
+            Route::delete('student-payment-statuses/{studentPaymentStatus}', [AdminUtilityApiController::class, 'destroyStudentPaymentStatus']);
+            Route::post('student-payment-statuses/{studentPaymentStatus}/toggle-status', [AdminUtilityApiController::class, 'toggleStudentPaymentStatus']);
+
+            Route::get('program-levels', [AdminUtilityApiController::class, 'programLevels']);
+            Route::post('program-levels', [AdminUtilityApiController::class, 'storeProgramLevel']);
+            Route::delete('program-levels/{programLevel}', [AdminUtilityApiController::class, 'destroyProgramLevel']);
+
+            Route::get('program-requirements', [AdminUtilityApiController::class, 'programRequirements']);
+            Route::post('program-requirements', [AdminUtilityApiController::class, 'storeProgramRequirement']);
+            Route::delete('program-requirements/{programRequirement}', [AdminUtilityApiController::class, 'destroyProgramRequirement']);
+
+            Route::get('settings', [AdminUtilityApiController::class, 'settings']);
+            Route::put('settings', [AdminUtilityApiController::class, 'updateSettings']);
+
+            Route::get('audit-logs', [AdminUtilityApiController::class, 'auditLogs']);
+            Route::post('users/{user}/reset-2fa', [AdminUtilityApiController::class, 'resetUserTwoFactor']);
         });
     });
 });

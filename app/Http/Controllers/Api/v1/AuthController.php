@@ -8,7 +8,8 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class AuthController extends BaseApiController
 {
@@ -99,6 +100,60 @@ class AuthController extends BaseApiController
         return $this->sendResponse(
             new UserResource($user),
             'Profile updated successfully.'
+        );
+    }
+
+    /**
+     * Upload the authenticated user's profile photo.
+     */
+    public function uploadProfilePhoto(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:5120'],
+        ]);
+
+        $user = $request->user();
+        $previousPath = $user->profile_photo_path;
+        $path = $validated['photo']->store('profile-photos', 'public');
+
+        if ($path === false) {
+            return $this->sendError('Profile photo could not be stored.', [], 500);
+        }
+
+        $user->profile_photo_path = $path;
+        $user->save();
+
+        if ($previousPath && $previousPath !== $path && !Storage::disk('public')->delete($previousPath)) {
+            Log::warning('Previous profile photo could not be deleted.', [
+                'user_id' => $user->id,
+                'path' => $previousPath,
+            ]);
+        }
+
+        return $this->sendResponse(
+            new UserResource($user),
+            'Profile photo uploaded successfully.'
+        );
+    }
+
+    /**
+     * Delete the authenticated user's profile photo.
+     */
+    public function deleteProfilePhoto(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $path = $user->profile_photo_path;
+
+        if ($path && !Storage::disk('public')->delete($path)) {
+            return $this->sendError('Profile photo could not be deleted.', [], 500);
+        }
+
+        $user->profile_photo_path = null;
+        $user->save();
+
+        return $this->sendResponse(
+            new UserResource($user),
+            'Profile photo deleted successfully.'
         );
     }
 }

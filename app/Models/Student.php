@@ -22,8 +22,8 @@ class Student extends Model
         'plain_password',
         'sponsor_phone',
         'translation_documents',
-        // 'current_stage',
-        // 'current_status',
+        'current_stage',
+        'current_status',
         'assigned_marketing_id',
         'assigned_consultant_id',
         'assigned_application_id',
@@ -103,6 +103,11 @@ class Student extends Model
     public function payments()
     {
         return $this->hasMany(Payment::class);
+    }
+
+    public function invoices()
+    {
+        return $this->hasMany(Invoice::class);
     }
 
     public function applications()

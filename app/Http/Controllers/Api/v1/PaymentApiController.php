@@ -3,12 +3,13 @@
 namespace App\Http\Controllers\Api\v1;
 
 use App\Http\Controllers\Api\BaseApiController;
-use App\Models\{Application, Payment};
+use App\Models\{Application, Payment, Setting};
 use App\Services\JournalService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\{Request, Response};
 use Illuminate\Support\Facades\{DB, Validator};
 use Illuminate\Validation\Rule;
+use Mpdf\Mpdf;
 
 class PaymentApiController extends BaseApiController
 {
@@ -180,5 +181,32 @@ class PaymentApiController extends BaseApiController
             DB::rollBack();
             return $this->sendError('Failed to delete payment: ' . $e->getMessage(), [], 500);
         }
+    }
+
+    public function downloadPdf(Payment $payment): Response
+    {
+        $this->authorize('*accountant');
+
+        $payment->load(['student', 'collector', 'account', 'application.university.country', 'application.course', 'application.intake', 'invoice.payments', 'invoice.items']);
+        $settings = Setting::pluck('value', 'key')->all();
+
+        $totalPaid = $payment->invoice ? $payment->invoice->payments->sum('amount') : $payment->amount;
+        $remainingBalance = $payment->invoice ? max(0, $payment->invoice->total_amount - $totalPaid) : 0;
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'margin_top' => 0,
+            'margin_right' => 0,
+            'margin_bottom' => 0,
+            'margin_left' => 0,
+        ]);
+        $mpdf->WriteHTML(view('admin.payments.invoice', compact('payment', 'settings', 'remainingBalance', 'totalPaid'))->render());
+
+        $filename = 'Invoice_' . ($payment->receipt_number ?: $payment->id) . '.pdf';
+
+        return response($mpdf->Output('', 'S'), 200)
+            ->header('Content-Type', 'application/pdf')
+            ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
     }
 }

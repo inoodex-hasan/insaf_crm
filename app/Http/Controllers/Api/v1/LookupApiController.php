@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\v1;
 
 use App\Http\Controllers\Api\BaseApiController;
-use App\Models\{Country, Course, CourseIntake, Currency, University, User};
+use App\Models\{Country, Course, CourseIntake, Currency, StudentPaymentStatus, University, User};
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -25,6 +25,14 @@ class LookupApiController extends BaseApiController
         return $this->sendResponse([
             'countries' => $countries,
             'currencies' => $currencies,
+            'student_payment_statuses' => StudentPaymentStatus::getActiveStatuses()
+                ->map(fn (StudentPaymentStatus $status) => [
+                    'id' => $status->id,
+                    'name' => $status->name,
+                    'code' => $status->code,
+                    'color' => $status->color,
+                    'sort_order' => $status->sort_order,
+                ]),
             'staff' => $staff,
             'lead_sources' => [
                 'Facebook', 'Instagram', 'Google Search', 'Website', 'Friend / Referral',

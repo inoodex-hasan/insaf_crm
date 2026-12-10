@@ -241,6 +241,78 @@ class AttendanceApiController extends BaseApiController
     }
 
     /**
+     * Record manual attendance (Admin only).
+     */
+    public function storeManual(Request $request): JsonResponse
+    {
+        $this->authorizeAdmin();
+
+        $validated = $request->validate([
+            'user_id' => ['required', 'exists:users,id'],
+            'date' => ['required', 'date'],
+            'status' => ['required', 'in:present,late,absent,half_day,leave'],
+            'check_in_time' => ['nullable', 'string'],
+            'check_out_time' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string'],
+        ]);
+
+        $attendance = Attendance::updateOrCreate(
+            ['user_id' => $validated['user_id'], 'date' => $validated['date']],
+            [
+                'status' => $validated['status'],
+                'check_in_time' => $validated['check_in_time'] ?? null,
+                'check_out_time' => $validated['check_out_time'] ?? null,
+                'notes' => $validated['notes'] ?? null,
+            ]
+        );
+
+        return $this->sendResponse($attendance, 'Manual attendance recorded successfully.', 201);
+    }
+
+    /**
+     * Adjust an existing attendance record (Admin only).
+     */
+    public function adjust(Request $request, Attendance $attendance): JsonResponse
+    {
+        $this->authorizeAdmin();
+
+        $validated = $request->validate([
+            'status' => ['sometimes', 'required', 'in:present,late,absent,half_day,leave'],
+            'check_in_time' => ['nullable', 'string'],
+            'check_out_time' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string'],
+        ]);
+
+        $attendance->update($validated);
+
+        return $this->sendResponse($attendance->fresh(), 'Attendance record adjusted successfully.');
+    }
+
+    /**
+     * Update attendance & geofence settings (Admin only).
+     */
+    public function updateSettings(Request $request): JsonResponse
+    {
+        $this->authorizeAdmin();
+
+        $validated = $request->validate([
+            'office_name' => ['sometimes', 'required', 'string', 'max:255'],
+            'office_latitude' => ['nullable', 'numeric'],
+            'office_longitude' => ['nullable', 'numeric'],
+            'geofence_radius_meters' => ['nullable', 'integer', 'min:10'],
+            'enforce_geofence' => ['nullable', 'boolean'],
+            'shift_start_time' => ['nullable', 'string'],
+            'shift_end_time' => ['nullable', 'string'],
+            'late_grace_minutes' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $settings = AttendanceSetting::getSettings();
+        $settings->update($validated);
+
+        return $this->sendResponse($settings->fresh(), 'Attendance settings updated successfully.');
+    }
+
+    /**
      * Helper to restrict Admin / Super Admin operations.
      */
     protected function authorizeAdmin(): void

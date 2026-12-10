@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\v1;
 use App\Http\Controllers\Api\BaseApiController;
 use App\Models\Application;
 use App\Models\VfsChecklist;
+use App\Models\VfsChecklistTemplate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -138,5 +139,209 @@ class VfsChecklistApiController extends BaseApiController
             'vfs_remarks' => $application->vfs_remarks,
             'checklist' => $application->vfsChecklist,
         ], 'VFS checklist updated successfully.');
+    }
+
+    /**
+     * Add a custom checklist item to an application.
+     */
+    public function storeItem(Request $request, Application $application): JsonResponse
+    {
+        $this->authorize('*application');
+
+        $validated = $request->validate([
+            'document_name' => ['required', 'string', 'max:255'],
+            'category' => ['nullable', 'string', 'max:100'],
+            'notes' => ['nullable', 'string'],
+        ]);
+
+        $maxOrder = VfsChecklist::where('application_id', $application->id)->max('sort_order') ?? 0;
+
+        $item = VfsChecklist::create([
+            'application_id' => $application->id,
+            'item_name' => $validated['document_name'],
+            'notes' => $validated['notes'] ?? null,
+            'is_checked' => false,
+            'sort_order' => $maxOrder + 1,
+        ]);
+
+        return $this->sendResponse($item, 'Custom checklist item added successfully.', 201);
+    }
+
+    /**
+     * Delete a checklist item.
+     */
+    public function deleteItem(VfsChecklist $item): JsonResponse
+    {
+        $this->authorize('*application');
+
+        $item->delete();
+
+        return $this->sendResponse(null, 'Checklist item deleted successfully.');
+    }
+
+    /**
+     * Bulk check all checklist items for an application.
+     */
+    public function bulkCheck(Application $application): JsonResponse
+    {
+        $this->authorize('*application');
+
+        VfsChecklist::where('application_id', $application->id)->update([
+            'is_checked' => true,
+            'checked_by' => auth()->id(),
+            'checked_at' => now(),
+        ]);
+
+        return $this->sendResponse([
+            'application_id' => $application->id,
+            'checklist' => $application->vfsChecklist()->orderBy('sort_order')->get(),
+        ], 'All checklist items checked.');
+    }
+
+    /**
+     * Bulk uncheck all checklist items for an application.
+     */
+    public function bulkUncheck(Application $application): JsonResponse
+    {
+        $this->authorize('*application');
+
+        VfsChecklist::where('application_id', $application->id)->update([
+            'is_checked' => false,
+            'checked_by' => null,
+            'checked_at' => null,
+        ]);
+
+        return $this->sendResponse([
+            'application_id' => $application->id,
+            'checklist' => $application->vfsChecklist()->orderBy('sort_order')->get(),
+        ], 'All checklist items unchecked.');
+    }
+
+    /**
+     * Reset application checklist to active templates.
+     */
+    public function resetToTemplates(Application $application): JsonResponse
+    {
+        $this->authorize('*application');
+
+        VfsChecklist::where('application_id', $application->id)->delete();
+
+        $templates = VfsChecklistTemplate::where('is_active', true)->orderBy('sort_order')->get();
+        foreach ($templates as $tpl) {
+            VfsChecklist::create([
+                'application_id' => $application->id,
+                'item_name' => $tpl->item_name,
+                'is_checked' => false,
+                'sort_order' => $tpl->sort_order ?? 0,
+            ]);
+        }
+
+        return $this->sendResponse([
+            'application_id' => $application->id,
+            'checklist' => $application->vfsChecklist()->orderBy('sort_order')->get(),
+        ], 'Checklist reset to templates.');
+    }
+
+    /**
+     * Sync missing template items into application checklist.
+     */
+    public function syncWithTemplates(Application $application): JsonResponse
+    {
+        $this->authorize('*application');
+
+        $existingNames = VfsChecklist::where('application_id', $application->id)
+            ->pluck('item_name')
+            ->toArray();
+
+        $templates = VfsChecklistTemplate::where('is_active', true)->orderBy('sort_order')->get();
+        foreach ($templates as $tpl) {
+            if (!in_array($tpl->item_name, $existingNames, true)) {
+                VfsChecklist::create([
+                    'application_id' => $application->id,
+                    'item_name' => $tpl->item_name,
+                    'is_checked' => false,
+                    'sort_order' => $tpl->sort_order ?? 0,
+                ]);
+            }
+        }
+
+        return $this->sendResponse([
+            'application_id' => $application->id,
+            'checklist' => $application->vfsChecklist()->orderBy('sort_order')->get(),
+        ], 'Checklist synced with templates.');
+    }
+
+    /**
+     * List VFS checklist templates.
+     */
+    public function templates(): JsonResponse
+    {
+        $this->authorize('*application');
+
+        $templates = VfsChecklistTemplate::orderBy('sort_order')->orderBy('id')->get();
+
+        return $this->sendResponse($templates, 'Checklist templates retrieved successfully.');
+    }
+
+    /**
+     * Create a VFS checklist template.
+     */
+    public function storeTemplate(Request $request): JsonResponse
+    {
+        $this->authorize('*application');
+
+        $validated = $request->validate([
+            'item_name' => ['required_without:document_name', 'string', 'max:255'],
+            'document_name' => ['nullable', 'string', 'max:255'],
+            'country_id' => ['nullable', 'integer'],
+            'sort_order' => ['nullable', 'integer'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $template = VfsChecklistTemplate::create([
+            'item_name' => $validated['item_name'] ?? $validated['document_name'],
+            'country_id' => $validated['country_id'] ?? null,
+            'sort_order' => $validated['sort_order'] ?? ((VfsChecklistTemplate::max('sort_order') ?? 0) + 1),
+            'is_active' => $validated['is_active'] ?? true,
+        ]);
+
+        return $this->sendResponse($template, 'Checklist template created successfully.', 201);
+    }
+
+    /**
+     * Update a VFS checklist template.
+     */
+    public function updateTemplate(Request $request, VfsChecklistTemplate $template): JsonResponse
+    {
+        $this->authorize('*application');
+
+        $validated = $request->validate([
+            'item_name' => ['sometimes', 'required', 'string', 'max:255'],
+            'document_name' => ['sometimes', 'required', 'string', 'max:255'],
+            'country_id' => ['nullable', 'integer'],
+            'sort_order' => ['nullable', 'integer'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        if (isset($validated['document_name']) && !isset($validated['item_name'])) {
+            $validated['item_name'] = $validated['document_name'];
+        }
+        unset($validated['document_name']);
+
+        $template->update($validated);
+
+        return $this->sendResponse($template->fresh(), 'Checklist template updated successfully.');
+    }
+
+    /**
+     * Delete a VFS checklist template.
+     */
+    public function deleteTemplate(VfsChecklistTemplate $template): JsonResponse
+    {
+        $this->authorize('*application');
+
+        $template->delete();
+
+        return $this->sendResponse(null, 'Checklist template deleted successfully.');
     }
 }

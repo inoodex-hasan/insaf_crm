@@ -133,6 +133,10 @@ class ApplicationController extends Controller
 
         $application = Application::create($validated);
 
+        if ($application->student && empty($application->student->assigned_application_id)) {
+            $application->student->update(['assigned_application_id' => auth()->id()]);
+        }
+
         // Notify Application & Operational Team
         $applicationTeam = User::whereHas('roles', function ($q) {
             $q->whereIn('slug', ['application', 'consultant', 'marketing'])

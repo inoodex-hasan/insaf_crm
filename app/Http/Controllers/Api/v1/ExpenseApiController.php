@@ -8,7 +8,9 @@ use App\Models\Expense;
 use App\Models\Salary;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Database\QueryException;
+use Mpdf\Mpdf;
 
 class ExpenseApiController extends BaseApiController
 {
@@ -152,6 +154,35 @@ class ExpenseApiController extends BaseApiController
     }
 
     /**
+     * Download expense voucher as PDF.
+     */
+    public function downloadPdf(Expense $expense): Response
+    {
+        $this->authorize('*accountant');
+
+        $expense->load(['creator', 'chartOfAccount', 'account', 'staff', 'country', 'university']);
+
+        $html = view('admin.expenses.pdf', compact('expense'))->render();
+
+        $mpdf = new Mpdf([
+            'mode' => 'utf-8',
+            'format' => 'A4',
+            'margin_left' => 15,
+            'margin_right' => 15,
+            'margin_top' => 15,
+            'margin_bottom' => 15,
+        ]);
+
+        $mpdf->WriteHTML($html);
+        $filename = 'Expense_' . $expense->id . '.pdf';
+
+        return response($mpdf->Output($filename, 'S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
+    }
+
+    /**
      * Update the specified expense.
      */
     public function update(Request $request, Expense $expense): JsonResponse
@@ -227,6 +258,33 @@ class ExpenseApiController extends BaseApiController
             }
             throw $e;
         }
+    }
+
+    /**
+     * Expense summary report grouped by category.
+     */
+    public function report(Request $request): JsonResponse
+    {
+        $this->authorize('*accountant');
+
+        $query = Expense::query();
+        if ($request->filled('from_date')) {
+            $query->whereDate('expense_date', '>=', $request->input('from_date'));
+        }
+        if ($request->filled('to_date')) {
+            $query->whereDate('expense_date', '<=', $request->input('to_date'));
+        }
+
+        $total = (float) (clone $query)->sum('amount');
+        $byCategory = (clone $query)
+            ->selectRaw('category, COUNT(*) as count, COALESCE(SUM(amount), 0) as total_amount')
+            ->groupBy('category')
+            ->get();
+
+        return $this->sendResponse([
+            'total_amount' => round($total, 2),
+            'by_category' => $byCategory,
+        ], 'Expense report retrieved successfully.');
     }
 
     /**

@@ -7,26 +7,6 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
         <h2 class="text-xl font-semibold uppercase">Student Details</h2>
         <div class="flex flex-wrap items-center gap-2">
-            {{-- Generate Agreement Button --}}
-            <button type="button" @click="openAgreementModal()" class="btn btn-outline-primary gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                    <polyline points="14 2 14 8 20 8"></polyline>
-                    <line x1="16" y1="13" x2="8" y2="13"></line>
-                    <line x1="16" y1="17" x2="8" y2="17"></line>
-                    <polyline points="10 9 9 9 8 9"></polyline>
-                </svg>
-                Generate Agreement
-            </button>
-
-            <a href="{{ url()->previous() }}" class="btn btn-secondary gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
-                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
-                    <line x1="19" y1="12" x2="5" y2="12"></line>
-                    <polyline points="12 19 5 12 12 5"></polyline>
-                </svg>
-                Back
-            </a>
             @can('*consultant')
                 <a href="{{ route('admin.students.edit', $student->id) }}" class="btn btn-primary gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
@@ -37,6 +17,14 @@
                     Edit Student
                 </a>
             @endcan
+            <a href="{{ url()->previous() }}" class="btn btn-secondary gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Back
+            </a>
         </div>
     </div>
 
@@ -74,8 +62,22 @@
                     </div>
                     <div>
                         <label class="text-white-dark mb-1">Passport Validity</label>
-                        <p class="font-semibold">
-                            {{ $student->passport_validity ? \Carbon\Carbon::parse($student->passport_validity)->format('M d, Y') : '-' }}
+                        <p class="font-semibold flex items-center gap-2">
+                            @if($student->passport_validity)
+                                @php
+                                    $pv = \Carbon\Carbon::parse($student->passport_validity);
+                                    $isExpired = $pv->isPast();
+                                    $isExpiringSoon = !$isExpired && $pv->lt(now()->addMonths(6));
+                                @endphp
+                                <span>{{ $pv->format('M d, Y') }}</span>
+                                @if($isExpired)
+                                    <span class="badge bg-danger/10 text-danger text-[10px]">Expired</span>
+                                @elseif($isExpiringSoon)
+                                    <span class="badge bg-warning/10 text-warning text-[10px]">Expiring Soon</span>
+                                @endif
+                            @else
+                                -
+                            @endif
                         </p>
                     </div>
                     <div>
@@ -289,6 +291,115 @@
                     <p class="text-white-dark italic text-sm">No applications found.</p>
                 @endif
             </div>
+
+            <!-- All Payment History -->
+            <div class="panel">
+                @php
+                    $completedPaid = $student->payments->where('payment_status', 'completed')->sum('amount');
+                    $pendingPaid = $student->payments->where('payment_status', 'pending')->sum('amount');
+                    $packageAmount = (float) ($student->package_amount ?? 0);
+                    $balanceDue = max(0, $packageAmount - $completedPaid);
+                @endphp
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <h5 class="font-semibold text-lg dark:text-white-light text-primary uppercase">Payment History</h5>
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                        <span class="badge bg-primary/10 text-primary">Package: BDT {{ number_format($packageAmount, 2) }}</span>
+                        <span class="badge bg-success/10 text-success">Paid: BDT {{ number_format($completedPaid, 2) }}</span>
+                        @if($pendingPaid > 0)
+                            <span class="badge bg-warning/10 text-warning">Pending: BDT {{ number_format($pendingPaid, 2) }}</span>
+                        @endif
+                        <span class="badge bg-danger/10 text-danger">Due: BDT {{ number_format($balanceDue, 2) }}</span>
+                    </div>
+                </div>
+
+                @if ($student->payments->count() > 0)
+                    <div class="table-responsive">
+                        <table class="table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Receipt #</th>
+                                    <th>Date</th>
+                                    <th>Application</th>
+                                    <th>Type</th>
+                                    <th>Account</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Collected By</th>
+                                    <th class="text-center">Receipt</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($student->payments->sortByDesc('payment_date') as $pay)
+                                    <tr>
+                                        <td class="font-mono font-semibold text-xs">{{ $pay->receipt_number ?? ('#' . $pay->id) }}</td>
+                                        <td class="text-xs">{{ $pay->payment_date ? \Carbon\Carbon::parse($pay->payment_date)->format('M d, Y') : $pay->created_at->format('M d, Y') }}</td>
+                                        <td class="text-xs">{{ $pay->application->application_id ?? '-' }}</td>
+                                        <td class="text-xs capitalize">{{ $pay->payment_type }}</td>
+                                        <td class="text-xs">{{ $pay->account->account_name ?? '-' }}</td>
+                                        <td class="font-bold text-xs">BDT {{ number_format($pay->amount, 2) }}</td>
+                                        <td>
+                                            <span class="badge badge-outline-{{ $pay->payment_status === 'completed' ? 'success' : 'warning' }} capitalize text-[10px]">
+                                                {{ $pay->payment_status }}
+                                            </span>
+                                        </td>
+                                        <td class="text-xs">{{ $pay->collector->name ?? '-' }}</td>
+                                        <td class="text-center">
+                                            <a href="{{ route('admin.payments.download-invoice', $pay->id) }}" target="_blank" class="btn btn-xs btn-outline-primary">
+                                                PDF
+                                            </a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <p class="text-white-dark italic text-sm">No payment history found for this student.</p>
+                @endif
+            </div>
+
+            <!-- Linked Invoices -->
+            <div class="panel">
+                <div class="flex items-center justify-between mb-4">
+                    <h5 class="font-semibold text-lg dark:text-white-light text-primary uppercase">Invoices</h5>
+                </div>
+                @if ($student->invoices->count() > 0)
+                    <div class="table-responsive">
+                        <table class="table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Invoice #</th>
+                                    <th>Date</th>
+                                    <th>Due Date</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                    <th class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($student->invoices->sortByDesc('id') as $inv)
+                                    <tr>
+                                        <td class="font-mono font-semibold text-xs">{{ $inv->invoice_number }}</td>
+                                        <td class="text-xs">{{ $inv->date ? \Carbon\Carbon::parse($inv->date)->format('M d, Y') : '-' }}</td>
+                                        <td class="text-xs">{{ $inv->due_date ? \Carbon\Carbon::parse($inv->due_date)->format('M d, Y') : '-' }}</td>
+                                        <td class="font-bold text-xs">BDT {{ number_format($inv->total_amount, 2) }}</td>
+                                        <td>
+                                            <span class="badge badge-outline-{{ $inv->status === 'paid' ? 'success' : ($inv->status === 'cancelled' ? 'danger' : 'info') }} capitalize text-[10px]">
+                                                {{ $inv->status }}
+                                            </span>
+                                        </td>
+                                        <td class="text-center">
+                                            <a href="{{ route('admin.invoices.show', $inv->id) }}" class="btn btn-xs btn-outline-primary">View</a>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <p class="text-white-dark italic text-sm">No invoices found for this student.</p>
+                @endif
+            </div>
         </div>
 
         <!-- System & Assignment Info -->
@@ -415,6 +526,154 @@
                     <p class="text-white-dark italic text-sm">No documents uploaded.</p>
                 @endif
             </div>
+
+            <!-- Overall Status & VFS Status Card -->
+            <div class="panel">
+                <div class="flex items-center justify-between mb-4">
+                    <h5 class="font-semibold text-lg dark:text-white-light text-primary uppercase">Status Overview</h5>
+                </div>
+                <div class="space-y-4">
+                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+                        <div>
+                            <label class="text-white-dark mb-1 block text-xs">Overall / Current Status</label>
+                            <span class="badge badge-outline-primary capitalize text-sm font-semibold">
+                                {{ $student->remarks ?: str_replace('_', ' ', $student->current_status ?: ($student->current_stage ?: 'Active')) }}
+                            </span>
+                        </div>
+                        <div>
+                            <label class="text-white-dark mb-1 block text-xs">VFS Status</label>
+                            @php
+                                $latestApp = $student->applications->sortByDesc('id')->first();
+                                $vfsLabel = 'Not Scheduled';
+                                $vfsColor = 'secondary';
+                                if ($latestApp) {
+                                    if (in_array($latestApp->visa_status, ['approved', 'issued', 'granted', 'visa_approved'])) {
+                                        $vfsLabel = 'Visa Approved';
+                                        $vfsColor = 'success';
+                                    } elseif (in_array($latestApp->visa_status, ['rejected', 'refused', 'visa_rejected'])) {
+                                        $vfsLabel = 'Visa Rejected';
+                                        $vfsColor = 'danger';
+                                    } elseif ($latestApp->vfs_appointment) {
+                                        $vfsDate = $latestApp->vfs_appointment_date ? ' (' . $latestApp->vfs_appointment_date->format('M d, Y') . ')' : '';
+                                        $vfsLabel = 'VFS Scheduled' . $vfsDate;
+                                        $vfsColor = 'info';
+                                    }
+                                }
+                            @endphp
+                            <span class="badge badge-outline-{{ $vfsColor }} font-semibold text-sm">{{ $vfsLabel }}</span>
+                        </div>
+                    </div>
+
+                    </div>
+                </div>
+
+            @if($latestApp)
+                @php
+                    $vfsChecklist = \App\Models\VfsChecklist::where('application_id', $latestApp->id)->first();
+                    $checklistTotal = 0;
+                    $checklistDone = 0;
+                    if ($vfsChecklist) {
+                        $checkFields = ['passport_copy', 'offer_letter', 'academic_transcripts', 'ielts_pte', 'bank_statement', 'medical_report', 'police_clearance', 'visa_form'];
+                        foreach ($checkFields as $cf) {
+                            if (isset($vfsChecklist->$cf)) {
+                                $checklistTotal++;
+                                if ($vfsChecklist->$cf) $checklistDone++;
+                            }
+                        }
+                    }
+                    $checklistPct = $checklistTotal > 0 ? round(($checklistDone / $checklistTotal) * 100) : 0;
+                @endphp
+
+                <!-- Application Milestones & Fees Card -->
+                <div class="panel">
+                    <div class="flex items-center justify-between mb-3">
+                        <h5 class="font-semibold text-base dark:text-white-light text-primary uppercase">Application Milestones &amp; Fees</h5>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;" class="text-[11px]">
+                        <span class="badge badge-outline-primary text-center py-1.5 font-semibold">
+                            Offer Letter: {{ $latestApp->offer_letter_received ? 'Received' : 'Pending' }}
+                        </span>
+                        <span class="badge badge-outline-warning text-center py-1.5 font-semibold">
+                            Tuition: {{ ucfirst($latestApp->tuition_fee_status ?? 'pending') }}
+                        </span>
+                        <span class="badge badge-outline-secondary text-center py-1.5 font-semibold">
+                            Security Deposit: {{ $latestApp->security_deposit_status ? 'Paid' : 'Pending' }}
+                        </span>
+                        <span class="badge badge-outline-info text-center py-1.5 font-semibold">
+                            EMGS: {{ $latestApp->emgs_score ? $latestApp->emgs_score . '%' : 'N/A' }}
+                        </span>
+                    </div>
+
+                    @if($checklistTotal > 0)
+                        <div class="pt-3 mt-3 border-t border-gray-100 dark:border-[#1b2e4b]">
+                            <div class="flex items-center justify-between text-xs mb-1">
+                                <span class="text-white-dark">VFS Document Checklist</span>
+                                <span class="font-bold text-primary">{{ $checklistDone }} / {{ $checklistTotal }} ({{ $checklistPct }}%)</span>
+                            </div>
+                            <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                <div class="bg-primary h-2 rounded-full" style="width: {{ $checklistPct }}%;"></div>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            @endif
+
+            <!-- Assigned Team Card -->
+            <div class="panel">
+                <div class="flex items-center justify-between mb-3">
+                    <h5 class="font-semibold text-base dark:text-white-light text-primary uppercase">Assigned Team</h5>
+                </div>
+                <div class="grid grid-cols-1 gap-2.5 text-xs">
+                    <div class="flex items-center justify-between p-2 rounded bg-gray-50 dark:bg-[#1b2e4b]/60">
+                        <span class="text-white-dark">Marketing</span>
+                        <span class="font-semibold text-dark dark:text-white-light">{{ $student->marketingAssignee->name ?? $student->lead?->creator?->name ?? 'Unassigned' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between p-2 rounded bg-gray-50 dark:bg-[#1b2e4b]/60">
+                        <span class="text-white-dark">Consultant</span>
+                        <span class="font-semibold text-dark dark:text-white-light">{{ $student->consultantAssignee->name ?? $student->creator?->name ?? 'Unassigned' }}</span>
+                    </div>
+                    <div class="flex items-center justify-between p-2 rounded bg-gray-50 dark:bg-[#1b2e4b]/60">
+                        <span class="text-white-dark">Application Officer</span>
+                        <span class="font-semibold text-dark dark:text-white-light">{{ $student->applicationAssignee->name ?? $latestApp?->creator?->name ?? 'Unassigned' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activity & Communication Timeline -->
+            <div class="panel">
+                <div class="flex items-center justify-between mb-4">
+                    <h5 class="font-semibold text-lg dark:text-white-light text-primary uppercase">Activity Timeline</h5>
+                </div>
+                <form action="{{ route('admin.students.activities.store', $student->id) }}" method="POST" class="mb-4 flex flex-wrap gap-2">
+                    @csrf
+                    <select name="type" class="form-select text-xs" style="width: 100px; height: 34px; border-radius: 6px;">
+                        <option value="call">Call</option>
+                        <option value="meeting">Meeting</option>
+                        <option value="note" selected>Note</option>
+                    </select>
+                    <input type="text" name="title" required placeholder="Log a call or quick note..." class="form-input text-xs flex-1" style="height: 34px; border-radius: 6px;" />
+                    <button type="submit" class="btn btn-primary btn-sm text-xs" style="height: 34px;">Add</button>
+                </form>
+                @if ($student->activities->count() > 0)
+                    <div class="space-y-3">
+                        @foreach ($student->activities->sortByDesc('created_at')->take(15) as $act)
+                            <div class="flex items-start justify-between gap-3 p-3 rounded-lg bg-gray-50 dark:bg-[#1b2e4b]/60 border border-gray-100 dark:border-[#1b2e4b]">
+                                <div>
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <span class="badge bg-primary/10 text-primary text-[10px] uppercase">{{ $act->type ?? 'Note' }}</span>
+                                        <span class="text-xs font-semibold text-dark dark:text-white-light">{{ $act->user->name ?? 'System' }}</span>
+                                    </div>
+                                    <p class="text-xs text-gray-600 dark:text-gray-300">{{ $act->title ?? $act->description ?? $act->notes ?? '-' }}</p>
+                                </div>
+                                <span class="text-[11px] text-white-dark shrink-0">{{ $act->created_at?->format('M d, Y') }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="text-white-dark italic text-sm">No activities recorded yet.</p>
+                @endif
+            </div>
+
             @can('*consultant')
                 <div class="panel border-danger">
                     <h5 class="font-semibold text-lg mb-5 text-danger">Danger Zone</h5>
@@ -428,6 +687,7 @@
                     </form>
                 </div>
             @endcan
+
             {{-- <div class="panel h-full">
                 <div class="flex items-center justify-between mb-5">
                     <h5 class="font-semibold text-lg dark:text-white-light text-primary uppercase">Status & Assignment</h5>
@@ -441,10 +701,34 @@
                         </div>
                     </div>
                     <div>
-                        <label class="text-white-dark mb-1">Application Status</label>
+                        <label class="text-white-dark mb-1">Overall / Current Status</label>
                         <div>
                             <span class="badge badge-outline-primary capitalize text-base">{{ str_replace('_', ' ',
                                 $student->current_status) }}</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-white-dark mb-1">VFS Status</label>
+                        <div>
+                            @php
+                                $latestApp = $student->applications->sortByDesc('id')->first();
+                                $vfsLabel = 'Not Scheduled';
+                                $vfsColor = 'secondary';
+                                if ($latestApp) {
+                                    if (in_array($latestApp->visa_status, ['approved', 'issued', 'granted', 'visa_approved'])) {
+                                        $vfsLabel = 'Visa Approved';
+                                        $vfsColor = 'success';
+                                    } elseif (in_array($latestApp->visa_status, ['rejected', 'refused', 'visa_rejected'])) {
+                                        $vfsLabel = 'Visa Rejected';
+                                        $vfsColor = 'danger';
+                                    } elseif ($latestApp->vfs_appointment) {
+                                        $vfsDate = $latestApp->vfs_appointment_date ? ' (' . $latestApp->vfs_appointment_date->format('M d, Y') . ')' : '';
+                                        $vfsLabel = 'VFS Scheduled' . $vfsDate;
+                                        $vfsColor = 'info';
+                                    }
+                                }
+                            @endphp
+                            <span class="badge badge-outline-{{ $vfsColor }} font-semibold text-sm">{{ $vfsLabel }}</span>
                         </div>
                     </div>
                     <div>
@@ -721,6 +1005,34 @@ function agreementGeneratorHandler() {
             }
         }
     };
+}
+
+async function quickUpdateStudentRemark(studentId, remarks) {
+    try {
+        const res = await fetch(`{{ url('dashboard/search-student') }}/${studentId}/quick-update`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({ remarks: remarks })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            if (typeof window.showToast === 'function') {
+                window.showToast('Status / Remark updated!', 'success');
+            }
+        } else {
+            if (typeof window.showToast === 'function') {
+                window.showToast(data.message || 'Failed to update status.', 'error');
+            }
+        }
+    } catch (e) {
+        if (typeof window.showToast === 'function') {
+            window.showToast('Network error while updating status.', 'error');
+        }
+    }
 }
 </script>
 @endsection
