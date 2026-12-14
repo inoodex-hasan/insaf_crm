@@ -137,8 +137,8 @@
                     </a>
                 </div>
 
-                <!-- Staff Live Attendance Header Status / Quick Action Dropdown -->
-                @if(auth()->check())
+                <!-- Staff Live Attendance Header Status / Quick Action Dropdown (Hidden for Admin / Super Admin / Administration) -->
+                @if(auth()->check() && !auth()->user()->isAdminOrSuperAdmin() && !auth()->user()->hasAnyRole(['administration', 'admin', 'super-admin', 'superadmin']))
                     @php
                         $headerAtt = auth()->user()->todayAttendance;
                         $headerSettings = \App\Models\AttendanceSetting::getSettings();

@@ -20,6 +20,11 @@ class Country extends Model
         return $this->hasMany(University::class);
     }
 
+    public function students()
+    {
+        return $this->hasMany(Student::class);
+    }
+
     public function remarks()
     {
         return $this->hasMany(CountryRemark::class)->ordered();

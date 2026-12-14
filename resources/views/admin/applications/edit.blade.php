@@ -4,13 +4,23 @@
 
 @section('content')
     @php
-        $canEdit = auth()->user()->hasRole('application');
-        $canEditStatus = auth()->user()->hasRole('application');
-        $canAccessPaymentTracking = auth()->user()->hasRole('accountant');
+        $authUser = auth()->user();
+        $isAdminRole = $authUser && ($authUser->isAdminOrSuperAdmin() || $authUser->hasAnyRole(['admin', 'super-admin', 'superadmin', 'administrator', 'administration']));
+        $canEdit = $isAdminRole || ($authUser && $authUser->hasRole('application'));
+        $canEditStatus = $isAdminRole || ($authUser && $authUser->hasRole('application'));
+        $canAccessPaymentTracking = $isAdminRole || ($authUser && $authUser->hasRole('accountant'));
     @endphp
     <div>
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-4">
             <h2 class="text-xl font-semibold uppercase">Edit Application: {{ $application->application_id }}</h2>
+            <a href="{{ route('admin.applications.index') }}" class="btn btn-secondary gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Back to List
+            </a>
         </div>
 
         <div class="panel mt-6">
@@ -97,7 +107,7 @@
                             class="form-select {{ !($canEdit || $canEditStatus || $canAccessPaymentTracking) ? 'bg-gray-100 dark:bg-black/20' : '' }}" {{ !($canEdit || $canEditStatus || $canAccessPaymentTracking) ? 'disabled' : '' }} required>
                             @foreach (['pending', 'need_revision','ready_for_apply', 'applied', 'under_review', 'offer_issued', 'conditional_offer', 'unconditional_offer', 'rejected', 'withdrawn', 'visa_processing', 'enrolled'] as $status)
                                 <option value="{{ $status }}" {{ old('status', $application->status) == $status ? 'selected' : '' }}>
-                                    {{ ucfirst(str_replace('_', ' ', $status)) }}
+                                    {{ $status === 'need_revision' ? 'Need Revision (Doc Correction)' : ucfirst(str_replace('_', ' ', $status)) }}
                                 </option>
                             @endforeach
                         </select>
@@ -232,7 +242,7 @@
 
                         {{-- Final Status --}}
                         <div class="form-group">
-                            <label for="final_status">Final Status</label>
+                            <label for="final_status">Final Status (Flight)</label>
                             <select name="final_status" id="final_status"
                                 class="form-select {{ !$canEdit ? 'bg-gray-100 dark:bg-black/20' : '' }}" {{ !$canEdit ? 'disabled' : '' }}>
                                 @foreach (['pending', 'in_progress', 'completed', 'cancelled'] as $status)
@@ -294,6 +304,18 @@
                                         class="form-checkbox w-5 h-5 text-primary rounded" {{ old('final_payment_status', $application->final_payment_status) ? 'checked' : '' }} {{ !$canAccessPaymentTracking ? 'disabled' : '' }}>
                                     <span class="text-sm font-medium">Final Payment</span>
                                 </label>
+
+                                @php
+                                    $appCountryName = $application->country?->name ?? $application->university?->country?->name ?? $application->student?->country?->name ?? '';
+                                @endphp
+                                @if(stripos($appCountryName, 'malaysia') !== false)
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="hidden" name="val_done" value="0">
+                                        <input type="checkbox" name="val_done" value="1" id="val_done"
+                                            class="form-checkbox w-5 h-5 text-primary rounded" {{ old('val_done', $application->val_done) ? 'checked' : '' }} {{ !$canEdit ? 'disabled' : '' }}>
+                                        <span class="text-sm font-medium">VAL Done</span>
+                                    </label>
+                                @endif
 
                                 <label class="flex items-center gap-2 cursor-pointer">
                                     <input type="hidden" name="emgs_payment_status" value="0">

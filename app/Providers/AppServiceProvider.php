@@ -35,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
         // echo "Booting AppServiceProvider\n";
         \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {
             // Super-admin & admin bypass
-            if (method_exists($user, 'hasRole') && ($user->hasRole('super-admin') || $user->hasRole('admin') || $user->hasRole('superadmin'))) {
+            if (method_exists($user, 'hasRole') && ($user->hasRole('super-admin') || $user->hasRole('admin') || $user->hasRole('superadmin') || $user->hasRole('administrator') || $user->hasRole('administration'))) {
                 return true;
             }
 

@@ -20,6 +20,7 @@ class Application extends Model
         'offer_letter_received',
         'offer_letter_received_date',
         'vfs_appointment',
+        'val_done',
         'vfs_appointment_date',
         'file_submission',
         'file_submission_date',
@@ -47,6 +48,7 @@ class Application extends Model
         'total_fee' => 'decimal:2',
         'offer_letter_received' => 'boolean',
         'vfs_appointment' => 'boolean',
+        'val_done' => 'boolean',
         'file_submission' => 'boolean',
         'security_deposit_status' => 'boolean',
         'cvu_fee_status' => 'boolean',
@@ -144,5 +146,41 @@ class Application extends Model
     public function documents()
     {
         return $this->hasMany(MarketingDocument::class);
+    }
+
+    public function getDerivedTrackingStatusAttribute(): string
+    {
+        if ($this->final_status === 'cancelled') {
+            return 'Withdraw';
+        }
+        if ($this->final_status === 'completed') {
+            return 'Payment Done - Flight Done';
+        }
+        if ($this->val_done) {
+            return 'VAL Done';
+        }
+        if ($this->visa_status === 'approved') {
+            if ($this->final_payment_status || $this->service_charge_status === 'paid') {
+                return 'Payment Done - Flight Pending';
+            }
+            return 'Visa Done - Payment Pending';
+        }
+        if (in_array($this->status, ['doc_correction', 'need_revision', 'needs_revision'], true) || $this->visa_status === 'rejected') {
+            return 'Need Revision (Doc Correction)';
+        }
+        if ($this->emgs_payment_status) {
+            if ($this->emgs_score !== null) {
+                return 'EMGS Running';
+            }
+            return 'EMGS Paid';
+        }
+        if ($this->offer_letter_received) {
+            return 'EMGS Pending';
+        }
+        if (in_array($this->service_charge_status, ['paid', 'partial'], true)) {
+            return 'After Agreement';
+        }
+
+        return 'OL Pending';
     }
 }

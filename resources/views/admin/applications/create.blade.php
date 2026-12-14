@@ -130,11 +130,7 @@
                     <div class="form-group">
                         <label for="status">Application Status <span class="text-danger">*</span></label>
                         <select name="status" id="status" class="form-select" required>
-                            @foreach (['pending', 'ready_for_apply', 'applied', 'under_review', 'offer_issued', 'conditional_offer', 'unconditional_offer', 'rejected', 'withdrawn', 'visa_processing', 'enrolled'] as $status)
-                                <option value="{{ $status }}" {{ old('status') == $status ? 'selected' : '' }}>
-                                    {{ ucfirst(str_replace('_', ' ', $status)) }}
-                                </option>
-                            @endforeach
+                            <option value="pending" selected>Pending</option>
                         </select>
                         @error('status')
                             <span class="text-danger text-sm">{{ $message }}</span>

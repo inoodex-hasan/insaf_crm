@@ -584,24 +584,40 @@
                     $checklistPct = $checklistTotal > 0 ? round(($checklistDone / $checklistTotal) * 100) : 0;
                 @endphp
 
-                <!-- Application Milestones & Fees Card -->
+                <!-- Application Pipeline (12 Statuses) Card -->
+                @php
+                    $pipelineStatuses = [
+                        'EMGS Pending' => '#84cc16',
+                        'EMGS Paid' => '#86efac',
+                        'EMGS Running' => '#06b6d4',
+                        'VAL Done' => '#3b82f6',
+                        'Visa Done - Payment Pending' => '#8b5cf6',
+                        'Payment Done - Flight Pending' => '#ec4899',
+                        'Payment Done - Flight Done' => '#ef4444',
+                        'Need Revision (Doc Correction)' => '#f97316',
+                        'OL Pending' => '#eab308',
+                        'After Agreement' => '#14b8a6',
+                        'Withdraw' => '#9ca3af',
+                        'No status' => '#6b7280',
+                    ];
+                    $currentDerivedStatus = $latestApp ? $latestApp->derived_tracking_status : 'No status';
+                @endphp
                 <div class="panel">
                     <div class="flex items-center justify-between mb-3">
-                        <h5 class="font-semibold text-base dark:text-white-light text-primary uppercase">Application Milestones &amp; Fees</h5>
+                        <h5 class="font-semibold text-base dark:text-white-light text-primary uppercase">Application Pipeline</h5>
+                        <span class="badge text-[11px]" style="color: {{ $pipelineStatuses[$currentDerivedStatus] ?? '#6b7280' }}; border: 1px solid {{ $pipelineStatuses[$currentDerivedStatus] ?? '#6b7280' }}; background-color: {{ $pipelineStatuses[$currentDerivedStatus] ?? '#6b7280' }}15;">
+                            {{ $currentDerivedStatus }}
+                        </span>
                     </div>
-                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;" class="text-[11px]">
-                        <span class="badge badge-outline-primary text-center py-1.5 font-semibold">
-                            Offer Letter: {{ $latestApp->offer_letter_received ? 'Received' : 'Pending' }}
-                        </span>
-                        <span class="badge badge-outline-warning text-center py-1.5 font-semibold">
-                            Tuition: {{ ucfirst($latestApp->tuition_fee_status ?? 'pending') }}
-                        </span>
-                        <span class="badge badge-outline-secondary text-center py-1.5 font-semibold">
-                            Security Deposit: {{ $latestApp->security_deposit_status ? 'Paid' : 'Pending' }}
-                        </span>
-                        <span class="badge badge-outline-info text-center py-1.5 font-semibold">
-                            EMGS: {{ $latestApp->emgs_score ? $latestApp->emgs_score . '%' : 'N/A' }}
-                        </span>
+                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;" class="text-[11px]">
+                        @foreach($pipelineStatuses as $stLabel => $stColor)
+                            @php $isActive = ($currentDerivedStatus === $stLabel); @endphp
+                            <div class="flex items-center rounded px-2 py-1.5"
+                                 style="gap: 8px; {{ $isActive ? 'border: 1.5px solid ' . $stColor . '; background-color: ' . $stColor . '15; font-weight: 700; color: ' . $stColor . ';' : 'border: 1px solid #e0e6ed; opacity: 0.55;' }}">
+                                <span class="inline-block h-2 w-2 shrink-0 rounded-full" style="background-color: {{ $stColor }};"></span>
+                                <span class="truncate">{{ $stLabel }}</span>
+                            </div>
+                        @endforeach
                     </div>
 
                     @if($checklistTotal > 0)

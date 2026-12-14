@@ -115,6 +115,11 @@ class Student extends Model
         return $this->hasMany(Application::class);
     }
 
+    public function partnerCommissions()
+    {
+        return $this->hasMany(PartnerCommission::class);
+    }
+
     public function getTotalPaidAmountAttribute(): float
     {
         return (float) ($this->relationLoaded('payments') 

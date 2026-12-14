@@ -100,6 +100,11 @@ Route::prefix('dashboard/search-student')->name('admin.student-search.')->middle
     Route::get('country-remarks', [App\Http\Controllers\Admin\StudentSearchController::class, 'getCountryRemarks'])->name('country-remarks');
 });
 
+// Admin Student Browser (Country -> University / Partner Agency / Status -> Students)
+Route::get('dashboard/browse-students', [App\Http\Controllers\Admin\BrowseStudentController::class, 'index'])
+    ->name('admin.browse-students.index')
+    ->middleware('auth');
+
 // Student Payment Statuses Management
 Route::prefix('dashboard/student-payment-statuses')->name('admin.student-payment-statuses.')->middleware('auth')->group(function () {
     Route::get('/', [App\Http\Controllers\Admin\StudentPaymentStatusController::class, 'index'])->name('index')->middleware('can:*consultant|*application|*marketing|*accountant');

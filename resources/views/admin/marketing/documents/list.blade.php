@@ -126,7 +126,22 @@
                                 <span class="badge {{ $clClass }} text-xs">{{ $clLabel }}</span>
                             </td>
                             <td class="py-3 px-2 text-right">
-                                <a href="{{ route('admin.marketing.documents.index', ['application_id' => $app->id]) }}" class="btn btn-sm btn-outline-primary">Update</a>
+                                <div class="dropdown" x-data="dropdown" @click.outside="open = false">
+                                    <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle" @click="toggle()">
+                                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="12" cy="5" r="1"></circle>
+                                            <circle cx="12" cy="12" r="1"></circle>
+                                            <circle cx="12" cy="19" r="1"></circle>
+                                        </svg>
+                                    </button>
+                                    <ul x-cloak x-show="open" x-transition x-transition.duration.300ms class="ltr:right-0 rtl:left-0 whitespace-nowrap">
+                                        <li>
+                                            <a href="{{ route('admin.marketing.documents.index', ['application_id' => $app->id]) }}">
+                                                Update Documents
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
                     @empty

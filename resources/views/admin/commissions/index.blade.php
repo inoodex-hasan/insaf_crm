@@ -47,17 +47,31 @@
                                 </td>
                                 <td>{{ $commission->created_at->format('M d, Y') }}</td>
                                 <td>
-                                    <div class="flex gap-2">
-                                        <button onclick="toggleStatus({{ $commission->id }}, '{{ $commission->status }}')"
-                                            class="btn btn-sm {{ $commission->status === 'pending' ? 'btn-success' : 'btn-warning' }}">
-                                            {{ $commission->status === 'pending' ? 'Mark Paid' : 'Mark Pending' }}
+                                    <div class="dropdown" x-data="dropdown" @click.outside="open = false">
+                                        <button type="button" class="btn btn-outline-primary btn-sm dropdown-toggle" @click="toggle()">
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                <circle cx="12" cy="5" r="1"></circle>
+                                                <circle cx="12" cy="12" r="1"></circle>
+                                                <circle cx="12" cy="19" r="1"></circle>
+                                            </svg>
                                         </button>
-                                        <form action="{{ route('admin.commissions.destroy', $commission) }}" method="POST" class="inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-danger"
-                                                onclick="return confirm('Delete this commission?')">Delete</button>
-                                        </form>
+                                        <ul x-cloak x-show="open" x-transition x-transition.duration.300ms class="ltr:right-0 rtl:left-0 whitespace-nowrap">
+                                            <li>
+                                                <button type="button" @click="open = false; toggleStatus({{ $commission->id }}, '{{ $commission->status }}')">
+                                                    {{ $commission->status === 'pending' ? 'Mark Paid' : 'Mark Pending' }}
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <form action="{{ route('admin.commissions.destroy', $commission) }}" method="POST"
+                                                    onsubmit="return confirm('Delete this commission?')">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" class="text-danger w-full text-left">
+                                                        Delete
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        </ul>
                                     </div>
                                 </td>
                             </tr>

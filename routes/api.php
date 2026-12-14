@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\v1\NotificationApiController;
 use App\Http\Controllers\Api\v1\SearchProgramApiController;
 use App\Http\Controllers\Api\v1\MarketingDocumentApiController;
 use App\Http\Controllers\Api\v1\AdminUtilityApiController;
+use App\Http\Controllers\Api\v1\BrowseStudentApiController;
 
 Route::prefix('v1')->group(function () {
     // Public Authentication
@@ -269,6 +270,9 @@ Route::prefix('v1')->group(function () {
             Route::delete('{student}/activities/{activity}', [StudentApiController::class, 'destroyActivity']);
             Route::delete('{student}', [StudentApiController::class, 'destroy']);
         });
+
+        // Browse Students (Admin / Super Admin)
+        Route::get('browse-students', [BrowseStudentApiController::class, 'index']);
 
         // Program Search & Costing Quotation
         Route::prefix('search-program')->group(function () {

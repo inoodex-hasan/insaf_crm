@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
-use App\Models\{Application, Attendance, AttendanceSetting, Country, Course, CourseIntake, Currency, Lead, Payment, Salary, Student, University, User};
+use App\Models\{Application, Attendance, AttendanceSetting, Country, CountryRemark, Course, CourseIntake, Currency, Lead, PartnerAgency, PartnerCommission, Payment, Salary, Student, University, User};
 use App\Services\UserDashboardService;
 use HasinHayder\Tyro\Models\{Privilege, Role};
 use Illuminate\Support\Facades\DB;
@@ -219,6 +219,96 @@ class DashboardController extends Controller
                 ->get(['id', 'name', 'email', 'designation'])
             : collect();
 
+        $canViewPartnerCommissionSummary = auth()->check() && (
+            $isAdmin
+            || auth()->user()->hasAnyRole(['administration', 'admin', 'super-admin', 'superadmin'])
+        );
+
+        $partnerCommissionSummary = null;
+        $browseCountries = collect();
+        $maxBrowseCountryCount = 1;
+        $browseUniversities = collect();
+        $maxBrowseUniCount = 1;
+        $browsePartnerAgencies = collect();
+        $maxBrowseAgencyCount = 1;
+        $browseStatuses = collect();
+        $maxBrowseStatusCount = 1;
+        $browseStudents = collect();
+        if ($canViewPartnerCommissionSummary) {
+            $receivableTotal = (float) PartnerCommission::where('direction', 'receivable')->sum('total_amount_bdt');
+            $payableTotal = (float) PartnerCommission::where('direction', 'payable')->sum('total_amount_bdt');
+            $receivedTotal = (float) PartnerCommission::where('direction', 'receivable')->sum('paid_amount_bdt');
+            $paidTotal = (float) PartnerCommission::where('direction', 'payable')->sum('paid_amount_bdt');
+            $pendingReceivable = (float) PartnerCommission::where('direction', 'receivable')->sum('due_amount_bdt');
+            $pendingPayable = (float) PartnerCommission::where('direction', 'payable')->sum('due_amount_bdt');
+
+            $partnerCommissionSummary = [
+                'total_deals' => PartnerCommission::count(),
+                'receivable_total' => $receivableTotal,
+                'received_total' => $receivedTotal,
+                'pending_receivable' => $pendingReceivable,
+                'payable_total' => $payableTotal,
+                'paid_total' => $paidTotal,
+                'pending_payable' => $pendingPayable,
+                'net_commission' => $receivableTotal - $payableTotal,
+            ];
+
+            $browseCountries = Country::where('status', 1)
+                ->withCount('students')
+                ->orderByDesc('students_count')
+                ->orderBy('name')
+                ->get();
+            $maxBrowseCountryCount = max(1, (int) ($browseCountries->max('students_count') ?? 1));
+
+            $browseUniversities = University::with('country:id,name')
+                ->withCount(['applications as students_count' => fn ($q) => $q->select(DB::raw('COUNT(DISTINCT student_id)'))])
+                ->orderByDesc('students_count')
+                ->orderBy('name')
+                ->get();
+            $maxBrowseUniCount = max(1, (int) ($browseUniversities->max('students_count') ?? 1));
+
+            $browsePartnerAgencies = PartnerAgency::withCount(['commissions as students_count' => fn ($q) => $q->select(DB::raw('COUNT(DISTINCT student_id)'))])
+                ->orderByDesc('students_count')
+                ->orderBy('name')
+                ->get();
+            $maxBrowseAgencyCount = max(1, (int) ($browsePartnerAgencies->max('students_count') ?? 1));
+
+            $statusCounts = [];
+            Student::with(['applications' => fn ($q) => $q->latest('id')])->get()->each(function ($student) use (&$statusCounts) {
+                $app = $student->applications->first();
+                $key = $app ? $app->derived_tracking_status : 'No status';
+                $statusCounts[$key] = ($statusCounts[$key] ?? 0) + 1;
+            });
+            $statusColors = [
+                'EMGS Pending' => '#84cc16',
+                'EMGS Paid' => '#86efac',
+                'EMGS Running' => '#06b6d4',
+                'VAL Done' => '#3b82f6',
+                'Visa Done - Payment Pending' => '#8b5cf6',
+                'Payment Done - Flight Pending' => '#ec4899',
+                'Payment Done - Flight Done' => '#ef4444',
+                'Need Revision (Doc Correction)' => '#f97316',
+                'OL Pending' => '#eab308',
+                'After Agreement' => '#14b8a6',
+                'Withdraw' => '#9ca3af',
+                'No status' => '#6b7280',
+            ];
+            $browseStatuses = collect($statusColors)->map(function ($color, $key) use ($statusCounts) {
+                return [
+                    'key' => $key === 'No status' ? '__none__' : (string) $key,
+                    'label' => (string) $key,
+                    'color' => $color,
+                    'count' => (int) ($statusCounts[$key] ?? 0),
+                ];
+            })->values();
+            $maxBrowseStatusCount = max(1, (int) ($browseStatuses->max('count') ?? 1));
+
+            $browseStudents = Student::with([
+                'applications' => fn ($q) => $q->with('university:id,name')->latest('id'),
+                'partnerCommissions.partnerAgency:id,name',
+            ])->latest('id')->limit(30)->get();
+        }
+
         return view('admin.dashboard', compact(
             'stats',
             'leads',
@@ -243,7 +333,17 @@ class DashboardController extends Controller
             'isAdmin',
             'userOperations',
             'staffMembers',
-            'timeframe'
+            'timeframe',
+            'partnerCommissionSummary',
+            'browseCountries',
+            'maxBrowseCountryCount',
+            'browseUniversities',
+            'maxBrowseUniCount',
+            'browsePartnerAgencies',
+            'maxBrowseAgencyCount',
+            'browseStatuses',
+            'maxBrowseStatusCount',
+            'browseStudents'
         ));
     }
 }

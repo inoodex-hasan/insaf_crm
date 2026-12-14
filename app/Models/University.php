@@ -31,5 +31,10 @@ class University extends Model
     {
         return $this->hasMany(Course::class);
     }
+
+    public function applications()
+    {
+        return $this->hasMany(Application::class);
+    }
 }
 
