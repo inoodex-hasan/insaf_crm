@@ -247,9 +247,6 @@ class LeadController extends Controller
                 $user->hasRole('admin')
                 || $user->hasRole('super-admin')
                 || $user->hasRole('superadmin')
-                || $user->hasRole('consultant')
-                || $user->hasRole('marketing')
-                || $user->hasRole('application')
             );
     }
 

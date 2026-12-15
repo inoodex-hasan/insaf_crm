@@ -129,12 +129,21 @@ class BrowseStudentApiController extends BaseApiController
             'count' => (int) ($statusCounts[$label] ?? 0),
         ])->values();
 
+        $filteredStudents = $mappedStudents->values();
+
         return $this->sendResponse([
+            'counts' => [
+                'countries' => $countries->count(),
+                'universities' => $universities->count(),
+                'partner_agencies' => $partnerAgencies->count(),
+                'statuses' => $statuses->count(),
+                'students' => $filteredStudents->count(),
+            ],
             'countries' => $countries,
             'universities' => $universities,
             'partner_agencies' => $partnerAgencies,
             'statuses' => $statuses,
-            'students' => $mappedStudents->values(),
+            'students' => $filteredStudents,
         ], 'Browse students data retrieved successfully.');
     }
 }

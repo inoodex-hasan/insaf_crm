@@ -276,7 +276,6 @@
             @include('admin.dashboard.partials.user-operations-widget')
         </div>
     @endif
-    </div>
 @endsection
 
 @push('styles')

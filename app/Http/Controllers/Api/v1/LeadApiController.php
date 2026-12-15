@@ -199,13 +199,10 @@ class LeadApiController extends BaseApiController
             return false;
         }
 
-        // Triad roles or Admin can view all leads
+        // Only Admin / Super Admin can view all leads
         return $user->hasRole('admin')
             || $user->hasRole('super-admin')
-            || $user->hasRole('superadmin')
-            || $user->hasRole('consultant')
-            || $user->hasRole('marketing')
-            || $user->hasRole('application');
+            || $user->hasRole('superadmin');
     }
 
     private function prepareLeadPayload(array $validated, ?Lead $lead = null): array
