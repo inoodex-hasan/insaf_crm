@@ -217,28 +217,40 @@
             </a>
         @endif
 
-        <!-- Card 6: OL Pending -->
+        <!-- Card 6: Pending Processing (Expandable Floating Dropdown) -->
         @php $c = $cards['ol_pending'] ?? null; @endphp
         @if($c)
-            <a href="{{ $c['route'] }}"
-               class="group transition hover:-translate-y-0.5 hover:shadow-md cursor-pointer select-none"
-               style="display: flex; flex-direction: column; justify-content: space-between; background: #ffffff; border-radius: 8px; border: 1px solid #e0e6ed; border-left: 4px solid #f97316; padding: 14px 16px; text-decoration: none;">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                    <span class="text-sm font-semibold text-slate-700 dark:text-slate-200 group-hover:text-primary transition truncate">
-                        OL Pending
-                    </span>
-                    <svg class="h-4 w-4 text-slate-400 group-hover:text-primary transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
+            <div x-data="{ open: false }" @click.outside="open = false" style="position: relative;">
+                <div @click="open = !open"
+                     class="transition hover:-translate-y-0.5 hover:shadow-md cursor-pointer select-none"
+                     style="display: flex; flex-direction: column; justify-content: space-between; background: #ffffff; border-radius: 8px; border: 1px solid #e0e6ed; border-left: 4px solid #f97316; padding: 14px 16px; height: 100%;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                        <span class="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">
+                            Pending Processing
+                        </span>
+                        <svg class="h-4 w-4 text-slate-400 transition-transform shrink-0" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </div>
+                    <div class="text-2xl font-bold text-slate-900 dark:text-white" style="margin-top: 8px; line-height: 1.2;">
+                        {{ number_format($c['count']) }}
+                    </div>
                 </div>
-                <div class="text-2xl font-bold text-slate-900 dark:text-white" style="margin-top: 8px; line-height: 1.2;">
-                    {{ number_format($c['count']) }}
-                </div>
-                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 flex items-center justify-between">
-                    <span class="truncate">{{ $c['title'] }}</span>
-                    <span class="opacity-0 group-hover:opacity-100 transition text-primary font-bold">&rarr;</span>
-                </div>
-            </a>
+
+                @if(!empty($c['breakdown']))
+                    <div x-show="open" x-cloak
+                         style="position: absolute; top: 100%; left: 0; right: 0; z-index: 50; margin-top: 6px; background: #ffffff; border: 1px solid #e0e6ed; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); overflow: hidden;">
+                        @foreach($c['breakdown'] as $item)
+                            <a href="{{ $item['route'] }}"
+                               class="flex items-center justify-between px-4 py-2.5 text-xs text-slate-700 hover:bg-slate-50 hover:text-primary transition border-b border-slate-100 last:border-b-0"
+                               style="text-decoration: none;">
+                                <span class="truncate">{{ $item['label'] }}</span>
+                                <span class="font-bold text-slate-900">{{ number_format($item['count']) }}</span>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
         @endif
 
         <!-- Card 7: Final Files -->
@@ -289,7 +301,7 @@
             </a>
         @endif
 
-        <!-- Card 9: Payment Collected -->
+        <!-- Card 9: Payment History -->
         @php $c = $cards['payments'] ?? null; @endphp
         @if($c)
             <a href="{{ $c['route'] }}"
@@ -297,17 +309,14 @@
                style="display: flex; flex-direction: column; justify-content: space-between; background: #ffffff; border-radius: 8px; border: 1px solid #e0e6ed; border-left: 4px solid #16a34a; padding: 14px 16px; text-decoration: none;">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
                     <span class="text-sm font-semibold text-slate-700 dark:text-slate-200 group-hover:text-primary transition truncate">
-                        Payment Collected
+                        Payment History
                     </span>
                     <svg class="h-4 w-4 text-slate-400 group-hover:text-primary transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                 </div>
-                <div class="text-xl font-bold text-slate-900 dark:text-white truncate" style="margin-top: 8px; line-height: 1.2;">
-                    {{ $c['count'] }}
-                </div>
-                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 flex items-center justify-between">
-                    <span class="truncate">{{ $c['subtitle'] ?? 'Collections' }}</span>
+                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-4 flex items-center justify-between">
+                    <span class="truncate">View payment records</span>
                     <span class="opacity-0 group-hover:opacity-100 transition text-primary font-bold">&rarr;</span>
                 </div>
             </a>

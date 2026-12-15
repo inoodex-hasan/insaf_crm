@@ -228,12 +228,39 @@ class UserDashboardService
                     'route' => route('admin.marketing.leads.index', ['source' => 'Walk-in']),
                 ],
                 'ol_pending' => [
-                    'title' => 'OL Pending',
+                    'title' => 'Pending Processing',
                     'count' => $olPendingCount,
-                    'subtitle' => 'Awaiting offer letters',
+                    'subtitle' => 'Pending application stages',
                     'icon' => 'file-clock',
                     'color' => 'amber',
                     'route' => route('admin.applications.index', ['status' => 'pending']),
+                    'breakdown' => [
+                        [
+                            'label' => 'Pending Visa Result',
+                            'count' => (clone $userApplicationsQuery)->where('visa_status', 'pending')->count(),
+                            'route' => route('admin.applications.index', ['visa_status' => 'pending']),
+                        ],
+                        [
+                            'label' => 'Pending Embassy Submission',
+                            'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('file_submission', false)->orWhereNull('file_submission'))->count(),
+                            'route' => route('admin.applications.index'),
+                        ],
+                        [
+                            'label' => 'Pending Slot',
+                            'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('vfs_appointment', false)->orWhereNull('vfs_appointment'))->count(),
+                            'route' => route('admin.applications.index'),
+                        ],
+                        [
+                            'label' => 'Pending OL',
+                            'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('offer_letter_received', false)->orWhereNull('offer_letter_received'))->count(),
+                            'route' => route('admin.applications.index', ['offer_letter' => '0']),
+                        ],
+                        [
+                            'label' => 'Pending Application',
+                            'count' => (clone $userApplicationsQuery)->where('status', 'pending')->count(),
+                            'route' => route('admin.applications.index', ['status' => 'pending']),
+                        ],
+                    ],
                 ],
                 'final_files' => [
                     'title' => 'Final Files',
