@@ -197,7 +197,19 @@ class DashboardApiController extends BaseApiController
         $userDashboardService = app(UserDashboardService::class);
         $userOperations = $targetUser ? $userDashboardService->getUserMetrics($targetUser, $timeframe, $request->get('start_date'), $request->get('end_date')) : null;
 
+        $browseStudentsCounts = null;
+        if ($user && ($user->isAdminOrSuperAdmin() || $user->hasAnyRole(['administration', 'administrator', 'admin', 'super-admin', 'superadmin']))) {
+            $browseStudentsCounts = [
+                'countries' => Country::where('status', 1)->count(),
+                'universities' => \App\Models\University::count(),
+                'partner_agencies' => \App\Models\PartnerAgency::count(),
+                'statuses' => 12,
+                'students' => Student::count(),
+            ];
+        }
+
         return $this->sendResponse([
+            'browse_students_counts' => $browseStudentsCounts,
             'user_operations' => $userOperations ? [
                 'viewing_user' => [
                     'id' => $targetUser->id,

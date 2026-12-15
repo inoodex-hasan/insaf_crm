@@ -50,14 +50,16 @@
                     @endforeach
                 </select>
 
-                <select name="collected_by" class="form-select text-xs" style="height: 36px; width: 145px; border-radius: 6px;" onchange="this.form.submit()">
-                    <option value="">Collected By</option>
-                    @foreach ($collectors ?? [] as $collector)
-                        <option value="{{ $collector->id }}" {{ (request('collected_by') == $collector->id || request('created_by') == $collector->id) ? 'selected' : '' }}>
-                            {{ $collector->name }}
-                        </option>
-                    @endforeach
-                </select>
+                @if(auth()->check() && (auth()->user()->isAdminOrSuperAdmin() || auth()->user()->hasAnyRole(['administration', 'administrator', 'admin', 'super-admin', 'superadmin'])))
+                    <select name="collected_by" class="form-select text-xs" style="height: 36px; width: 145px; border-radius: 6px;" onchange="this.form.submit()">
+                        <option value="">Collected By</option>
+                        @foreach ($collectors ?? [] as $collector)
+                            <option value="{{ $collector->id }}" {{ (request('collected_by') == $collector->id || request('created_by') == $collector->id) ? 'selected' : '' }}>
+                                {{ $collector->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                @endif
 
                 <div style="position: relative; width: 220px;">
                     <input type="text"

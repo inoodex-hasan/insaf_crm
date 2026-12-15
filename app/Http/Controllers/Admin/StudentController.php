@@ -38,6 +38,16 @@ class StudentController extends Controller
             $query->where('created_by', $collectedBy);
         }
 
+        $user = auth()->user();
+        if ($user && !$user->isAdminOrSuperAdmin() && !$user->hasAnyRole(['administration', 'administrator', 'admin', 'super-admin', 'superadmin'])) {
+            $query->where(function ($q) use ($user) {
+                $q->where('created_by', $user->id)
+                    ->orWhere('assigned_marketing_id', $user->id)
+                    ->orWhere('assigned_consultant_id', $user->id)
+                    ->orWhere('assigned_application_id', $user->id);
+            });
+        }
+
         $students = $query->latest()->paginate(15)->withQueryString();
 
         $collectors = User::whereHas('roles', function ($q) {
@@ -47,8 +57,20 @@ class StudentController extends Controller
           ->orderBy('name')
           ->get(['id', 'name']);
 
-        $totalCount = Student::count();
-        $enrolledCount = Student::where('current_stage', 'enrolled')->orWhere('current_status', 'enrolled')->count();
+        $summaryQuery = Student::query();
+        if ($user && !$user->isAdminOrSuperAdmin() && !$user->hasAnyRole(['administration', 'administrator', 'admin', 'super-admin', 'superadmin'])) {
+            $summaryQuery->where(function ($q) use ($user) {
+                $q->where('created_by', $user->id)
+                    ->orWhere('assigned_marketing_id', $user->id)
+                    ->orWhere('assigned_consultant_id', $user->id)
+                    ->orWhere('assigned_application_id', $user->id);
+            });
+        }
+
+        $totalCount = (clone $summaryQuery)->count();
+        $enrolledCount = (clone $summaryQuery)->where(function ($q) {
+            $q->where('current_stage', 'enrolled')->orWhere('current_status', 'enrolled');
+        })->count();
 
         return view('admin.students.index', compact('students', 'collectors', 'totalCount', 'enrolledCount'));
     }

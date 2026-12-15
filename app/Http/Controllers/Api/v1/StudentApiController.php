@@ -86,6 +86,16 @@ class StudentApiController extends BaseApiController
         }
 
         $perPage = (int) $request->get('per_page', 20);
+        $user = $request->user();
+        if ($user && !$user->isAdminOrSuperAdmin() && !$user->hasAnyRole(['administration', 'administrator', 'admin', 'super-admin', 'superadmin'])) {
+            $query->where(function ($q) use ($user) {
+                $q->where('created_by', $user->id)
+                    ->orWhere('assigned_marketing_id', $user->id)
+                    ->orWhere('assigned_consultant_id', $user->id)
+                    ->orWhere('assigned_application_id', $user->id);
+            });
+        }
+
         $students = $query->latest('id')->paginate($perPage);
 
         return $this->sendPaginated(

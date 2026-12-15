@@ -106,14 +106,16 @@
                     <option value="0" {{ request('cvu_fee') == '0' ? 'selected' : '' }}>Pending</option>
                 </select>
 
-                <select name="created_by" class="form-select text-xs" style="height: 34px; width: 165px; border-radius: 6px;" onchange="this.form.submit()">
-                    <option value="">Created / Collected By</option>
-                    @foreach($creators ?? [] as $creator)
-                        <option value="{{ $creator->id }}" {{ (request('created_by') == $creator->id || request('collected_by') == $creator->id) ? 'selected' : '' }}>
-                            {{ $creator->name }}
-                        </option>
-                    @endforeach
-                </select>
+                @if(auth()->check() && (auth()->user()->isAdminOrSuperAdmin() || auth()->user()->hasAnyRole(['administration', 'administrator', 'admin', 'super-admin', 'superadmin'])))
+                    <select name="created_by" class="form-select text-xs" style="height: 34px; width: 165px; border-radius: 6px;" onchange="this.form.submit()">
+                        <option value="">Created / Collected By</option>
+                        @foreach($creators ?? [] as $creator)
+                            <option value="{{ $creator->id }}" {{ (request('created_by') == $creator->id || request('collected_by') == $creator->id) ? 'selected' : '' }}>
+                                {{ $creator->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                @endif
             </div>
 
         </form>

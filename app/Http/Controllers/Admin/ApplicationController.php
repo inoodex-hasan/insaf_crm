@@ -73,6 +73,19 @@ class ApplicationController extends Controller
             });
         }
 
+        $user = auth()->user();
+        if ($user && !$user->isAdminOrSuperAdmin() && !$user->hasAnyRole(['administration', 'administrator', 'admin', 'super-admin', 'superadmin'])) {
+            $query->where(function ($q) use ($user) {
+                $q->where('created_by', $user->id)
+                    ->orWhereHas('student', function ($sq) use ($user) {
+                        $sq->where('created_by', $user->id)
+                            ->orWhere('assigned_marketing_id', $user->id)
+                            ->orWhere('assigned_consultant_id', $user->id)
+                            ->orWhere('assigned_application_id', $user->id);
+                    });
+            });
+        }
+
         $applications = $query->latest()->paginate(15)->withQueryString();
 
         $creators = User::whereHas('roles', function ($q) {
@@ -83,9 +96,22 @@ class ApplicationController extends Controller
           ->orderBy('name')
           ->get(['id', 'name']);
 
-        $totalCount = Application::count();
-        $pendingCount = Application::where('status', 'pending')->count();
-        $visaApprovedCount = Application::where('visa_status', 'approved')->count();
+        $summaryQuery = Application::query();
+        if ($user && !$user->isAdminOrSuperAdmin() && !$user->hasAnyRole(['administration', 'administrator', 'admin', 'super-admin', 'superadmin'])) {
+            $summaryQuery->where(function ($q) use ($user) {
+                $q->where('created_by', $user->id)
+                    ->orWhereHas('student', function ($sq) use ($user) {
+                        $sq->where('created_by', $user->id)
+                            ->orWhere('assigned_marketing_id', $user->id)
+                            ->orWhere('assigned_consultant_id', $user->id)
+                            ->orWhere('assigned_application_id', $user->id);
+                    });
+            });
+        }
+
+        $totalCount = (clone $summaryQuery)->count();
+        $pendingCount = (clone $summaryQuery)->where('status', 'pending')->count();
+        $visaApprovedCount = (clone $summaryQuery)->where('visa_status', 'approved')->count();
 
         return view('admin.applications.index', compact('applications', 'creators', 'totalCount', 'pendingCount', 'visaApprovedCount'));
     }
