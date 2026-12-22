@@ -170,7 +170,22 @@ class StudentController extends Controller
 
     public function show(Student $student)
     {
-        $student->load(['marketingAssignee', 'consultantAssignee', 'applicationAssignee', 'creator', 'country', 'university', 'course', 'intake', 'applications.university', 'applications.course', 'applications.intake', 'payments.application', 'payments.account', 'payments.collector', 'invoices', 'activities.user']);
+        $student->load(['marketingAssignee', 'consultantAssignee', 'applicationAssignee', 'creator', 'country', 'university', 'course', 'intake', 'applications.university', 'applications.course', 'applications.intake', 'applications.itemStatuses', 'payments.application', 'payments.account', 'payments.collector', 'invoices', 'activities.user']);
+
+        $resolvedCountryId = $student->country_id ?? $student->applications->first()?->resolved_country_id;
+        $applicationStatusLabels = \App\Models\ApplicationSettingItem::ofType('status')
+            ->pluck('name', 'code')
+            ->toArray();
+        $trackingItems = \App\Models\ApplicationSettingItem::active()
+            ->ofType('tracking')
+            ->forCountry($resolvedCountryId)
+            ->ordered()
+            ->get();
+        $paymentItems = \App\Models\ApplicationSettingItem::active()
+            ->ofType('payment')
+            ->forCountry($resolvedCountryId)
+            ->ordered()
+            ->get();
 
         $agreementTemplates = \App\Models\AgreementTemplate::where('is_active', true)
             ->where(function ($q) use ($student) {
@@ -184,7 +199,7 @@ class StudentController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        return view('admin.students.show', compact('student', 'agreementTemplates'));
+        return view('admin.students.show', compact('student', 'agreementTemplates', 'applicationStatusLabels', 'trackingItems', 'paymentItems'));
     }
 
     public function downloadPdf(Student $student)

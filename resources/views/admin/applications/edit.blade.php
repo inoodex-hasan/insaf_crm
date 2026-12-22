@@ -109,11 +109,11 @@
                         <select name="status" id="status"
                             onchange="document.getElementById('completion_fields_group').style.display = this.value === 'successfully_completed' ? 'block' : 'none'"
                             class="form-select {{ !($canEdit || $canEditStatus || $canAccessPaymentTracking) ? 'bg-gray-100 dark:bg-black/20' : '' }}" {{ !($canEdit || $canEditStatus || $canAccessPaymentTracking) ? 'disabled' : '' }} required>
-                            @foreach (['pending', 'need_revision','ready_for_apply', 'applied', 'under_review', 'offer_issued', 'conditional_offer', 'unconditional_offer', 'rejected', 'withdrawn', 'visa_processing', 'enrolled', 'successfully_completed'] as $status)
-                                <option value="{{ $status }}"
-                                    {{ old('status', $application->status) == $status ? 'selected' : '' }}
-                                    {{ $status === 'successfully_completed' && !$canComplete ? 'disabled' : '' }}>
-                                    {{ $status === 'need_revision' ? 'Need Revision (Doc Correction)' : ucfirst(str_replace('_', ' ', $status)) }}
+                            @foreach ($applicationStatuses as $statusItem)
+                                <option value="{{ $statusItem->code }}"
+                                    {{ old('status', $application->status) == $statusItem->code ? 'selected' : '' }}
+                                    {{ $statusItem->code === 'successfully_completed' && !$canComplete ? 'disabled' : '' }}>
+                                    {{ $statusItem->name }}
                                 </option>
                             @endforeach
                         </select>
@@ -155,50 +155,52 @@
 
                 {{-- Application Tracking Section --}}
                 
-                <div class="mt-8">
-                    <h5 class="text-lg font-semibold dark:text-white-light uppercase mb-4">Application Tracking</h5>
+                <div class="mt-8 rounded-lg border-l-4 border-info bg-info/5 p-5 dark:bg-info/10">
+                    <div class="flex items-center justify-between mb-4">
+                        <h5 class="text-lg font-semibold uppercase text-info">Application Tracking</h5>
+                        @can('*editor|*application')
+                            <a href="{{ route('admin.application-settings.index', ['type' => 'tracking']) }}" class="text-xs font-medium text-info hover:underline">Manage Tracking Items</a>
+                        @endcan
+                    </div>
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {{-- Checkboxes in 1 line --}}
+                        {{-- Dynamic Tracking Checkboxes --}}
                         <div class="form-group md:col-span-2">
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div>
-                                    <label class="flex items-center gap-2 cursor-pointer">
-                                        <input type="hidden" name="offer_letter_received" value="0">
-                                        <input type="checkbox" name="offer_letter_received" value="1"
-                                            id="offer_letter_received" class="form-checkbox w-5 h-5 text-primary rounded" {{ old('offer_letter_received', $application->offer_letter_received) ? 'checked' : '' }} {{ !$canEdit ? 'disabled' : '' }}>
-                                        <span class="text-sm font-medium">Offer Letter Received</span>
-                                    </label>
-                                    <input type="date" name="offer_letter_received_date" id="offer_letter_received_date"
-                                        class="form-input mt-2 {{ !$canEdit ? 'bg-gray-100 dark:bg-black/20' : '' }}"
-                                        value="{{ old('offer_letter_received_date', $application->offer_letter_received_date?->format('Y-m-d')) }}"
-                                        {{ !$canEdit ? 'disabled' : '' }}>
-                                </div>
-
-                                <div>
-                                    <label class="flex items-center gap-2 cursor-pointer">
-                                        <input type="hidden" name="vfs_appointment" value="0">
-                                        <input type="checkbox" name="vfs_appointment" value="1" id="vfs_appointment"
-                                            class="form-checkbox w-5 h-5 text-primary rounded" {{ old('vfs_appointment', $application->vfs_appointment) ? 'checked' : '' }} {{ !$canEdit ? 'disabled' : '' }}>
-                                        <span class="text-sm font-medium">VFS Appointment</span>
-                                    </label>
-                                    <input type="date" name="vfs_appointment_date" id="vfs_appointment_date"
-                                        class="form-input mt-2 {{ !$canEdit ? 'bg-gray-100 dark:bg-black/20' : '' }}"
-                                        value="{{ old('vfs_appointment_date', $application->vfs_appointment_date?->format('Y-m-d')) }}"
-                                        {{ !$canEdit ? 'disabled' : '' }}>
-                                </div>
-
-                                <div>
-                                    <label class="flex items-center gap-2 cursor-pointer">
-                                        <input type="hidden" name="file_submission" value="0">
-                                        <input type="checkbox" name="file_submission" value="1" id="file_submission"
-                                            class="form-checkbox w-5 h-5 text-primary rounded" {{ old('file_submission', $application->file_submission) ? 'checked' : '' }} {{ !$canEdit ? 'disabled' : '' }}>
-                                        <span class="text-sm font-medium">File Submission</span>
-                                    </label>
-                                    <input type="date" name="file_submission_date" id="file_submission_date"
-                                        class="form-input mt-2 {{ !$canEdit ? 'bg-gray-100 dark:bg-black/20' : '' }}"
-                                        value="{{ old('file_submission_date', $application->file_submission_date?->format('Y-m-d')) }}"
-                                        {{ !$canEdit ? 'disabled' : '' }}>
-                                </div>
+                                @forelse($trackingItems as $tItem)
+                                    @php
+                                        $tStatus = $itemStatuses->get($tItem->id);
+                                        $tChecked = $tStatus ? $tStatus->is_checked : ($tItem->legacy_column ? (bool) $application->{$tItem->legacy_column} : false);
+                                        $tDate = $tStatus?->item_date?->format('Y-m-d') ?? ($tItem->legacy_date_column ? $application->{$tItem->legacy_date_column}?->format('Y-m-d') : null);
+                                        $tNote = $tStatus?->note ?? ($tItem->legacy_note_column ? $application->{$tItem->legacy_note_column} : null);
+                                    @endphp
+                                    <div>
+                                        <label class="flex items-center gap-2 cursor-pointer">
+                                            <input type="hidden" name="dynamic_items[{{ $tItem->id }}][is_checked]" value="0">
+                                            <input type="checkbox" name="dynamic_items[{{ $tItem->id }}][is_checked]" value="1"
+                                                id="dynamic_item_{{ $tItem->id }}"
+                                                data-date-target="dynamic_item_date_{{ $tItem->id }}"
+                                                class="form-checkbox w-5 h-5 text-primary rounded dynamic-auto-date"
+                                                {{ old("dynamic_items.{$tItem->id}.is_checked", $tChecked) ? 'checked' : '' }}
+                                                {{ !$canEdit ? 'disabled' : '' }}>
+                                            <span class="text-sm font-medium">{{ $tItem->name }}</span>
+                                        </label>
+                                        @if($tItem->has_date)
+                                            <input type="date" name="dynamic_items[{{ $tItem->id }}][item_date]" id="dynamic_item_date_{{ $tItem->id }}"
+                                                class="form-input mt-2 {{ !$canEdit ? 'bg-gray-100 dark:bg-black/20' : '' }}"
+                                                value="{{ old("dynamic_items.{$tItem->id}.item_date", $tDate) }}"
+                                                {{ !$canEdit ? 'disabled' : '' }}>
+                                        @endif
+                                        @if($tItem->has_note)
+                                            <input type="text" name="dynamic_items[{{ $tItem->id }}][note]" id="dynamic_item_note_{{ $tItem->id }}"
+                                                class="form-input mt-2 {{ !$canEdit ? 'bg-gray-100 dark:bg-black/20' : '' }}"
+                                                placeholder="{{ $tItem->name }} note..."
+                                                value="{{ old("dynamic_items.{$tItem->id}.note", $tNote) }}"
+                                                {{ !$canEdit ? 'disabled' : '' }}>
+                                        @endif
+                                    </div>
+                                @empty
+                                    <p class="text-sm text-white-dark md:col-span-3">No tracking items configured for this country.</p>
+                                @endforelse
                             </div>
                         </div>
 
@@ -295,88 +297,71 @@
                                 <span class="text-danger text-sm">{{ $message }}</span>
                             @enderror
                         </div>
-
-                        {{-- Payment Status Checkboxes --}}
-                        <div class="form-group md:col-span-2">
-                            <h6 class="text-md font-semibold dark:text-white-light mb-3">Payment Tracking</h6>
-                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="hidden" name="security_deposit_status" value="0">
-                                    <input type="checkbox" name="security_deposit_status" value="1"
-                                        id="security_deposit_status" class="form-checkbox w-5 h-5 text-primary rounded" {{ old('security_deposit_status', $application->security_deposit_status) ? 'checked' : '' }} {{ !$canAccessPaymentTracking ? 'disabled' : '' }}>
-                                    <span class="text-sm font-medium">Security Deposit</span>
-                                </label>
-
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="hidden" name="cvu_fee_status" value="0">
-                                    <input type="checkbox" name="cvu_fee_status" value="1" id="cvu_fee_status"
-                                        class="form-checkbox w-5 h-5 text-primary rounded" {{ old('cvu_fee_status', $application->cvu_fee_status) ? 'checked' : '' }} {{ !$canAccessPaymentTracking ? 'disabled' : '' }}>
-                                    <span class="text-sm font-medium">CVU Fee</span>
-                                </label>
-
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="hidden" name="admission_fee_status" value="0">
-                                    <input type="checkbox" name="admission_fee_status" value="1" id="admission_fee_status"
-                                        class="form-checkbox w-5 h-5 text-primary rounded" {{ old('admission_fee_status', $application->admission_fee_status) ? 'checked' : '' }} {{ !$canAccessPaymentTracking ? 'disabled' : '' }}>
-                                    <span class="text-sm font-medium">Admission Fee</span>
-                                </label>
-
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="hidden" name="final_payment_status" value="0">
-                                    <input type="checkbox" name="final_payment_status" value="1" id="final_payment_status"
-                                        class="form-checkbox w-5 h-5 text-primary rounded" {{ old('final_payment_status', $application->final_payment_status) ? 'checked' : '' }} {{ !$canAccessPaymentTracking ? 'disabled' : '' }}>
-                                    <span class="text-sm font-medium">Final Payment</span>
-                                </label>
-
-                                @php
-                                    $appCountryName = $application->country?->name ?? $application->university?->country?->name ?? $application->student?->country?->name ?? '';
-                                @endphp
-                                @if(stripos($appCountryName, 'malaysia') !== false)
-                                    <label class="flex items-center gap-2 cursor-pointer">
-                                        <input type="hidden" name="val_done" value="0">
-                                        <input type="checkbox" name="val_done" value="1" id="val_done"
-                                            class="form-checkbox w-5 h-5 text-primary rounded" {{ old('val_done', $application->val_done) ? 'checked' : '' }} {{ !$canEdit ? 'disabled' : '' }}>
-                                        <span class="text-sm font-medium">VAL Done</span>
-                                    </label>
-                                @endif
-
-                                <label class="flex items-center gap-2 cursor-pointer">
-                                    <input type="hidden" name="emgs_payment_status" value="0">
-                                    <input type="checkbox" name="emgs_payment_status" value="1" id="emgs_payment_status"
-                                        class="form-checkbox w-5 h-5 text-primary rounded" {{ old('emgs_payment_status', $application->emgs_payment_status) ? 'checked' : '' }} {{ !$canAccessPaymentTracking ? 'disabled' : '' }}>
-                                    <span class="text-sm font-medium">EMGS Payment</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        {{-- EMGS Score --}}
-                        <!-- <div class="form-group">
-                            <label for="emgs_score">EMGS Score</label>
-                            <select name="emgs_score" id="emgs_score"
-                                class="form-select {{ !$canEdit ? 'bg-gray-100 dark:bg-black/20' : '' }}"
-                                style="width: 50%;"
-                                {{ !$canEdit ? 'disabled' : '' }}>
-                                <option value="">Select Score</option>
-                                @foreach([5, 15, 32, 35, 70] as $score)
-                                    <option value="{{ $score }}" {{ old('emgs_score', $application->emgs_score) == $score ? 'selected' : '' }}>{{ $score }}%</option>
-                                @endforeach
-                            </select>
-                            @if (!$canEdit)
-                                <input type="hidden" name="emgs_score" value="{{ old('emgs_score', $application->emgs_score) }}">
-                            @endif
-                            @error('emgs_score')
-                                <span class="text-danger text-sm">{{ $message }}</span>
-                            @enderror
-                        </div> -->
-
-                        {{-- Internal Notes --}}
-                        <div class="form-group md:col-span-2">
-                            <label for="internal_notes">Internal Notes</label>
-                            <textarea name="internal_notes" id="internal_notes"
-                                class="form-input {{ !$canEdit ? 'bg-gray-100 dark:bg-black/20' : '' }}" rows="3"
-                                placeholder="Staff-only notes..." {{ !$canEdit ? 'disabled' : '' }}>{{ old('internal_notes', $application->internal_notes) }}</textarea>
-                        </div>
                     </div>
+                </div>
+
+                {{-- Dynamic Payment Tracking Section --}}
+                <div class="mt-6 rounded-lg border-l-4 border-success bg-success/5 p-5 dark:bg-success/10">
+                    <div class="flex items-center justify-between mb-4">
+                        <h5 class="text-lg font-semibold uppercase text-success">Payment Tracking</h5>
+                        @can('*editor|*application')
+                            <a href="{{ route('admin.application-settings.index', ['type' => 'payment']) }}" class="text-xs font-medium text-success hover:underline">Manage Payment Items</a>
+                        @endcan
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        @forelse($paymentItems as $pItem)
+                            @php
+                                $pStatus = $itemStatuses->get($pItem->id);
+                                $pChecked = $pStatus ? $pStatus->is_checked : ($pItem->legacy_column ? (bool) $application->{$pItem->legacy_column} : false);
+                                $pDate = $pStatus?->item_date?->format('Y-m-d') ?? ($pItem->legacy_date_column ? $application->{$pItem->legacy_date_column}?->format('Y-m-d') : null);
+                                $pNote = $pStatus?->note ?? ($pItem->legacy_note_column ? $application->{$pItem->legacy_note_column} : null);
+                            @endphp
+                            <div class="rounded-lg border border-[#e0e6ed] bg-white p-3 dark:border-[#1b2e4b] dark:bg-[#0e1726]">
+                                <label class="flex items-center gap-2 cursor-pointer">
+                                    <input type="hidden" name="dynamic_items[{{ $pItem->id }}][is_checked]" value="0">
+                                    <input type="checkbox" name="dynamic_items[{{ $pItem->id }}][is_checked]" value="1"
+                                        id="dynamic_item_{{ $pItem->id }}"
+                                        data-date-target="dynamic_item_date_{{ $pItem->id }}"
+                                        class="form-checkbox w-5 h-5 text-success rounded dynamic-auto-date"
+                                        {{ old("dynamic_items.{$pItem->id}.is_checked", $pChecked) ? 'checked' : '' }}
+                                        {{ !$canAccessPaymentTracking ? 'disabled' : '' }}>
+                                    <span class="text-sm font-medium">{{ $pItem->name }}</span>
+                                </label>
+                                @if(!$canAccessPaymentTracking)
+                                    <input type="hidden" name="dynamic_items[{{ $pItem->id }}][is_checked]" value="{{ $pChecked ? 1 : 0 }}">
+                                @endif
+                                @if($pItem->has_date)
+                                    <input type="date" name="dynamic_items[{{ $pItem->id }}][item_date]" id="dynamic_item_date_{{ $pItem->id }}"
+                                        class="form-input mt-2 text-xs {{ !$canAccessPaymentTracking ? 'bg-gray-100 dark:bg-black/20' : '' }}"
+                                        value="{{ old("dynamic_items.{$pItem->id}.item_date", $pDate) }}"
+                                        {{ !$canAccessPaymentTracking ? 'disabled' : '' }}>
+                                    @if(!$canAccessPaymentTracking)
+                                        <input type="hidden" name="dynamic_items[{{ $pItem->id }}][item_date]" value="{{ $pDate }}">
+                                    @endif
+                                @endif
+                                @if($pItem->has_note)
+                                    <input type="text" name="dynamic_items[{{ $pItem->id }}][note]" id="dynamic_item_note_{{ $pItem->id }}"
+                                        class="form-input mt-2 text-xs {{ !$canAccessPaymentTracking ? 'bg-gray-100 dark:bg-black/20' : '' }}"
+                                        placeholder="{{ $pItem->name }} note..."
+                                        value="{{ old("dynamic_items.{$pItem->id}.note", $pNote) }}"
+                                        {{ !$canAccessPaymentTracking ? 'disabled' : '' }}>
+                                    @if(!$canAccessPaymentTracking)
+                                        <input type="hidden" name="dynamic_items[{{ $pItem->id }}][note]" value="{{ $pNote }}">
+                                    @endif
+                                @endif
+                            </div>
+                        @empty
+                            <p class="text-sm text-white-dark md:col-span-4">No payment items configured for this country.</p>
+                        @endforelse
+                    </div>
+                </div>
+
+                {{-- Internal Notes --}}
+                <div class="mt-6 form-group">
+                    <label for="internal_notes">Internal Notes</label>
+                    <textarea name="internal_notes" id="internal_notes"
+                        class="form-input {{ !$canEdit ? 'bg-gray-100 dark:bg-black/20' : '' }}" rows="3"
+                        placeholder="Staff-only notes..." {{ !$canEdit ? 'disabled' : '' }}>{{ old('internal_notes', $application->internal_notes) }}</textarea>
                 </div>
                 
 
@@ -530,9 +515,12 @@
                     }
                 }
 
-                setupAutoDate('offer_letter_received', 'offer_letter_received_date');
-                setupAutoDate('vfs_appointment', 'vfs_appointment_date');
-                setupAutoDate('file_submission', 'file_submission_date');
+                document.querySelectorAll('.dynamic-auto-date').forEach(function (checkbox) {
+                    const targetId = checkbox.dataset.dateTarget;
+                    if (targetId && document.getElementById(targetId)) {
+                        setupAutoDate(checkbox.id, targetId);
+                    }
+                });
 
                 // Auto-fill visa decision date when status changes to approved/rejected
                 const visaStatusSelect = document.getElementById('visa_status');

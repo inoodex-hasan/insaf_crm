@@ -2,7 +2,7 @@
     $cards = $userOperations['cards'] ?? [];
     $queues = $userOperations['queues'] ?? [];
     $currentTimeframe = $timeframe ?? 'today';
-    $viewingName = $viewingUser->name ?? 'User';
+    $viewingName = \Illuminate\Support\Str::limit($viewingUser->name ?? 'User', 20, '...');
 @endphp
 
 <!-- User Operations Dashboard Main Container -->
@@ -80,8 +80,8 @@
                             <option value="">👤 My Own Dashboard</option>
                             <optgroup label="Inspect Staff Member">
                                 @foreach($staffMembers as $staff)
-                                    <option value="{{ $staff->id }}" {{ ($viewingUser->id ?? 0) === $staff->id ? 'selected' : '' }}>
-                                        {{ $staff->name }}
+                                    <option value="{{ $staff->id }}" title="{{ $staff->name }}" {{ ($viewingUser->id ?? 0) === $staff->id ? 'selected' : '' }}>
+                                        {{ \Illuminate\Support\Str::limit($staff->name, 20, '...') }}
                                     </option>
                                 @endforeach
                             </optgroup>
@@ -376,8 +376,8 @@
                     @foreach($followUps as $lead)
                         <div class="flex items-center justify-between gap-2 rounded-md p-2.5 text-xs transition" style="background: #f8fafc; border: 1px solid #e2e8f0;" class="dark:bg-[#121e32] dark:border-[#1b2e4b]">
                             <div>
-                                <a href="{{ route('admin.marketing.leads.show', $lead->id) }}" class="font-bold text-dark dark:text-white-light hover:text-primary transition">
-                                    {{ $lead->student_name }}
+                                <a href="{{ route('admin.marketing.leads.show', $lead->id) }}" title="{{ $lead->student_name }}" class="font-bold text-dark dark:text-white-light hover:text-primary transition">
+                                    {{ \Illuminate\Support\Str::limit($lead->student_name, 20, '...') }}
                                 </a>
                                 <div class="text-[11px] text-white-dark mt-0.5">
                                     {{ $lead->phone ?? 'No phone' }} | {{ $lead->preferred_country ?? 'Any' }}
@@ -416,8 +416,8 @@
                     @foreach($pendingOl as $app)
                         <div class="flex items-center justify-between gap-2 rounded-md p-2.5 text-xs transition" style="background: #f8fafc; border: 1px solid #e2e8f0;" class="dark:bg-[#121e32] dark:border-[#1b2e4b]">
                             <div>
-                                <a href="{{ route('admin.applications.show', $app->id) }}" class="font-bold text-dark dark:text-white-light hover:text-primary transition">
-                                    {{ $app->student->full_name ?? 'Student' }}
+                                <a href="{{ route('admin.applications.show', $app->id) }}" title="{{ $app->student->full_name ?? 'Student' }}" class="font-bold text-dark dark:text-white-light hover:text-primary transition">
+                                    {{ \Illuminate\Support\Str::limit($app->student->full_name ?? 'Student', 20, '...') }}
                                 </a>
                                 <div class="text-[11px] text-white-dark truncate max-w-[220px] mt-0.5">
                                     {{ $app->university->name ?? 'University' }} ({{ $app->course->name ?? 'Course' }})

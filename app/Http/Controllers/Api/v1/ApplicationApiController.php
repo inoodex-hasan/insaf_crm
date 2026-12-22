@@ -164,9 +164,12 @@ class ApplicationApiController extends BaseApiController
         $this->authorize('*application');
 
         $validated = $this->validateApplication($request);
+        $dynamicItems = $validated['dynamic_items'] ?? [];
+        unset($validated['dynamic_items']);
         $validated['created_by'] = auth()->id();
 
         $application = Application::create($validated);
+        $application->syncDynamicItems($dynamicItems, auth()->id());
 
         // Notify Application & Operational Team
         $applicationTeam = User::whereHas('roles', function ($q) {
@@ -178,7 +181,7 @@ class ApplicationApiController extends BaseApiController
             Notification::send($applicationTeam, new NewApplicationNotification($application));
         }
 
-        $application->load(['student', 'university', 'course', 'intake', 'creator']);
+        $application->load(['student', 'university', 'course', 'intake', 'creator', 'itemStatuses.settingItem']);
 
         return $this->sendResponse(
             new ApplicationResource($application),
@@ -194,7 +197,7 @@ class ApplicationApiController extends BaseApiController
     {
         $this->authorize('*application');
 
-        $application->load(['student', 'university.country', 'course', 'intake', 'creator', 'payments.collector']);
+        $application->load(['student', 'university.country', 'course', 'intake', 'creator', 'payments.collector', 'itemStatuses.settingItem']);
 
         return $this->sendResponse(
             new ApplicationResource($application),
@@ -210,9 +213,12 @@ class ApplicationApiController extends BaseApiController
         $this->authorize('*application');
 
         $validated = $this->validateApplication($request, true);
+        $dynamicItems = $validated['dynamic_items'] ?? [];
+        unset($validated['dynamic_items']);
 
         $application->update($validated);
-        $application->load(['student', 'university.country', 'course', 'intake', 'creator', 'payments.collector']);
+        $application->syncDynamicItems($dynamicItems, auth()->id());
+        $application->load(['student', 'university.country', 'course', 'intake', 'creator', 'payments.collector', 'itemStatuses.settingItem']);
 
         return $this->sendResponse(
             new ApplicationResource($application),
@@ -363,10 +369,14 @@ class ApplicationApiController extends BaseApiController
             'internal_notes' => 'nullable|string',
             'application_priority' => 'nullable|in:normal,priority,vip',
             'offer_letter_received' => 'nullable|boolean',
+            'invitation' => 'nullable|boolean',
+            'invitation_date' => 'nullable|date',
             'vfs_appointment' => 'nullable|boolean',
             'vfs_appointment_date' => 'nullable|date',
             'file_submission' => 'nullable|boolean',
             'file_submission_date' => 'nullable|date',
+            'interview' => 'nullable|boolean',
+            'interview_date' => 'nullable|date',
             'visa_status' => 'nullable|in:not_applied,pending,approved,rejected',
             'visa_decision_date' => 'nullable|date',
             'visa_approval_date' => 'nullable|date',
@@ -379,9 +389,21 @@ class ApplicationApiController extends BaseApiController
             'admission_fee_status' => 'nullable|boolean',
             'final_payment_status' => 'nullable|boolean',
             'emgs_payment_status' => 'nullable|boolean',
+            'file_opening_fee_status' => 'nullable|boolean',
+            'application_fee_status' => 'nullable|boolean',
+            'docs_translation_fee_status' => 'nullable|boolean',
+            'docs_ready_fee_status' => 'nullable|boolean',
+            'embassy_fee_status' => 'nullable|boolean',
+            'embassy_fee_note' => 'nullable|string',
+            'others_fee_status' => 'nullable|boolean',
+            'others_fee_note' => 'nullable|string',
             'emgs_score' => 'nullable|integer|min:0|max:100',
             'final_status' => 'nullable|in:pending,in_progress,completed,cancelled',
             'documents_checklist' => 'nullable|array',
+            'dynamic_items' => 'nullable|array',
+            'dynamic_items.*.is_checked' => 'nullable|boolean',
+            'dynamic_items.*.item_date' => 'nullable|date',
+            'dynamic_items.*.note' => 'nullable|string',
         ];
 
         return $request->validate($rules);

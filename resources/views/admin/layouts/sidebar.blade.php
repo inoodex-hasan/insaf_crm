@@ -315,7 +315,7 @@
                 </li>
 
                 <!-- Application -->
-                <li class="nav-item" x-data="{ open: false }">
+                <li class="nav-item" x-data="{ open: {{ request()->routeIs('admin.applications.*') || request()->routeIs('admin.application-settings.*') ? 'true' : 'false' }} }">
                     <a href="javascript:;" @click.prevent="open = !open" class="group">
                         <div class="flex items-center justify-between w-full">
                             <div class="flex items-center">
@@ -336,6 +336,7 @@
                         <li><a href="{{ route('admin.applications.create') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726]">Add Application</a></li>
                         <li><a href="{{ route('admin.applications.index') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726]">Application List</a></li>
                         <li><a href="{{ route('admin.applications.country-report') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726]">Country-wise Report</a></li>
+                        <li><a href="{{ route('admin.application-settings.index') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726] {{ request()->routeIs('admin.application-settings.*') ? 'font-semibold text-primary' : '' }}">Status Settings</a></li>
                     </ul>
                 </li>
 

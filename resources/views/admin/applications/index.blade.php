@@ -38,14 +38,13 @@
                 </div>
 
                 <div style="display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap;">
-                    <select name="status" class="form-select text-xs" style="height: 36px; width: 125px; border-radius: 6px;" onchange="this.form.submit()">
+                    <select name="status" class="form-select text-xs" style="height: 36px; width: 150px; border-radius: 6px;" onchange="this.form.submit()">
                         <option value="">All Statuses</option>
-                        <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
-                        <option value="applied" {{ request('status') == 'applied' ? 'selected' : '' }}>Applied</option>
-                        <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Rejected</option>
-                        <option value="withdrawn" {{ request('status') == 'withdrawn' ? 'selected' : '' }}>Withdrawn</option>
-                        <option value="visa_processing" {{ request('status') == 'visa_processing' ? 'selected' : '' }}>Visa Processing</option>
-                        <option value="enrolled" {{ request('status') == 'enrolled' ? 'selected' : '' }}>Enrolled</option>
+                        @foreach($applicationStatuses ?? [] as $statusItem)
+                            <option value="{{ $statusItem->code }}" {{ request('status') == $statusItem->code ? 'selected' : '' }}>
+                                {{ $statusItem->name }}
+                            </option>
+                        @endforeach
                     </select>
 
                     <select name="offer_letter" class="form-select text-xs" style="height: 36px; width: 125px; border-radius: 6px;" onchange="this.form.submit()">

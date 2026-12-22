@@ -227,63 +227,46 @@
                             <thead>
                                 <tr>
                                     <th>ID</th>
-                                    <!-- <th>University</th>
-                                    <th>Course</th> -->
                                     <th>Status</th>
-                                    <th>Offer Letter</th>
-                                    <th>VFS</th>
-                                    <th>File Submit</th>
-                                    <th>Visa</th>
-                                    <!-- <th>Priority</th> -->
-                                    <!-- <th>Action</th> -->
+                                    @foreach ($trackingItems ?? [] as $tItem)
+                                        <th class="text-center whitespace-nowrap">{{ $tItem->name }}</th>
+                                    @endforeach
+                                    <th class="text-center">Visa</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($student->applications as $app)
+                                    @php
+                                        $appItemStatuses = $app->itemStatuses->keyBy('application_setting_item_id');
+                                    @endphp
                                     <tr>
-                                        <td class="font-bold">{{ $app->application_id }}</td>
-                                        <!-- <td>{{ $app->university->name ?? 'N/A' }}</td>
-                                        <td>{{ $app->course->name ?? 'N/A' }}</td> -->
+                                        <td class="font-bold whitespace-nowrap">
+                                            <a href="{{ route('admin.applications.show', $app->id) }}" class="text-primary hover:underline">{{ $app->application_id }}</a>
+                                        </td>
                                         <td>
-                                            <span
-                                                class="badge badge-outline-primary capitalize text-xs">{{ str_replace('_', ' ', $app->status) }}</span>
+                                            <span class="badge badge-outline-primary text-xs whitespace-nowrap">
+                                                {{ $applicationStatusLabels[$app->status] ?? ucfirst(str_replace('_', ' ', $app->status)) }}
+                                            </span>
                                         </td>
-                                        <td class="text-center">
-                                            @if ($app->offer_letter_received)
-                                                <span class="badge badge-outline-success text-xs">Yes</span>
-                                                @if ($app->offer_letter_received_date)
-                                                    <div class="text-xs text-white-dark mt-1">
-                                                        {{ $app->offer_letter_received_date->format('M d, Y') }}</div>
+                                        @foreach ($trackingItems ?? [] as $tItem)
+                                            @php
+                                                $tStatus = $appItemStatuses->get($tItem->id);
+                                                $tChecked = $tStatus ? $tStatus->is_checked : ($tItem->legacy_column ? (bool) $app->{$tItem->legacy_column} : false);
+                                                $tDate = $tStatus?->item_date ?? ($tItem->legacy_date_column ? $app->{$tItem->legacy_date_column} : null);
+                                            @endphp
+                                            <td class="text-center whitespace-nowrap">
+                                                @if ($tChecked)
+                                                    <span class="badge badge-outline-success text-xs">Yes</span>
+                                                    @if ($tDate)
+                                                        <div class="text-xs text-white-dark mt-1">{{ $tDate->format('M d, Y') }}</div>
+                                                    @endif
+                                                @else
+                                                    <span class="badge badge-outline-danger text-xs">No</span>
                                                 @endif
-                                            @else
-                                                <span class="badge badge-outline-danger text-xs">No</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-center">
-                                            @if ($app->vfs_appointment)
-                                                <span class="badge badge-outline-success text-xs">Yes</span>
-                                                @if ($app->vfs_appointment_date)
-                                                    <div class="text-xs text-white-dark mt-1">
-                                                        {{ $app->vfs_appointment_date->format('M d, Y') }}</div>
-                                                @endif
-                                            @else
-                                                <span class="badge badge-outline-danger text-xs">No</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-center">
-                                            @if ($app->file_submission)
-                                                <span class="badge badge-outline-success text-xs">Yes</span>
-                                                @if ($app->file_submission_date)
-                                                    <div class="text-xs text-white-dark mt-1">
-                                                        {{ $app->file_submission_date->format('M d, Y') }}</div>
-                                                @endif
-                                            @else
-                                                <span class="badge badge-outline-danger text-xs">No</span>
-                                            @endif
-                                        </td>
-                                        <td class="text-center">
-                                            <span
-                                                class="badge badge-outline-{{ $app->visa_status === 'approved' ? 'success' : ($app->visa_status === 'rejected' ? 'danger' : 'warning') }} text-xs">
+                                            </td>
+                                        @endforeach
+                                        <td class="text-center whitespace-nowrap">
+                                            <span class="badge badge-outline-{{ $app->visa_status === 'approved' ? 'success' : ($app->visa_status === 'rejected' ? 'danger' : 'warning') }} text-xs">
                                                 {{ ucfirst(str_replace('_', ' ', $app->visa_status)) }}
                                             </span>
                                         </td>
@@ -644,41 +627,68 @@
                     $checklistPct = $checklistTotal > 0 ? round(($checklistDone / $checklistTotal) * 100) : 0;
                 @endphp
 
-                <!-- Application Pipeline (12 Statuses) Card -->
+                <!-- Application Pipeline (Dynamic Status, Tracking & Payment) Card -->
                 @php
-                    $pipelineStatuses = [
-                        'EMGS Pending' => '#84cc16',
-                        'EMGS Paid' => '#86efac',
-                        'EMGS Running' => '#06b6d4',
-                        'VAL Done' => '#3b82f6',
-                        'Visa Done - Payment Pending' => '#8b5cf6',
-                        'Payment Done - Flight Pending' => '#ec4899',
-                        'Payment Done - Flight Done' => '#ef4444',
-                        'Need Revision (Doc Correction)' => '#f97316',
-                        'OL Pending' => '#eab308',
-                        'After Agreement' => '#14b8a6',
-                        'Withdraw' => '#9ca3af',
-                        'No status' => '#6b7280',
-                    ];
-                    $currentDerivedStatus = $latestApp ? $latestApp->derived_tracking_status : 'No status';
+                    $latestItemStatuses = $latestApp->itemStatuses->keyBy('application_setting_item_id');
+                    $currentStatusLabel = $applicationStatusLabels[$latestApp->status] ?? ucfirst(str_replace('_', ' ', $latestApp->status ?? 'No status'));
                 @endphp
                 <div class="panel">
                     <div class="flex items-center justify-between mb-3">
                         <h5 class="font-semibold text-base dark:text-white-light text-primary uppercase">Application Pipeline</h5>
-                        <span class="badge text-[11px]" style="color: {{ $pipelineStatuses[$currentDerivedStatus] ?? '#6b7280' }}; border: 1px solid {{ $pipelineStatuses[$currentDerivedStatus] ?? '#6b7280' }}; background-color: {{ $pipelineStatuses[$currentDerivedStatus] ?? '#6b7280' }}15;">
-                            {{ $currentDerivedStatus }}
+                        <span class="badge badge-outline-primary text-[11px]">
+                            {{ $currentStatusLabel }}
                         </span>
                     </div>
-                    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;" class="text-[11px]">
-                        @foreach($pipelineStatuses as $stLabel => $stColor)
-                            @php $isActive = ($currentDerivedStatus === $stLabel); @endphp
-                            <div class="flex items-center rounded px-2 py-1.5"
-                                 style="gap: 8px; {{ $isActive ? 'border: 1.5px solid ' . $stColor . '; background-color: ' . $stColor . '15; font-weight: 700; color: ' . $stColor . ';' : 'border: 1px solid #e0e6ed; opacity: 0.55;' }}">
-                                <span class="inline-block h-2 w-2 shrink-0 rounded-full" style="background-color: {{ $stColor }};"></span>
-                                <span class="truncate">{{ $stLabel }}</span>
+
+                    {{-- Application Tracking --}}
+                    @if(($trackingItems ?? collect())->isNotEmpty())
+                        <div class="rounded-lg border-l-4 border-info bg-info/5 p-3 mb-3 dark:bg-info/10">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold uppercase text-info">Application Tracking</span>
+                                <a href="{{ route('admin.applications.edit', $latestApp->id) }}" class="text-[11px] font-medium text-info hover:underline">Edit</a>
                             </div>
-                        @endforeach
-                    </div>
+                            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;" class="text-[11px]">
+                                @foreach($trackingItems as $tItem)
+                                    @php
+                                        $tStatus = $latestItemStatuses->get($tItem->id);
+                                        $tChecked = $tStatus ? $tStatus->is_checked : ($tItem->legacy_column ? (bool) $latestApp->{$tItem->legacy_column} : false);
+                                        $tDate = $tStatus?->item_date ?? ($tItem->legacy_date_column ? $latestApp->{$tItem->legacy_date_column} : null);
+                                    @endphp
+                                    <div class="flex items-center justify-between rounded px-2 py-1.5"
+                                         style="gap: 6px; {{ $tChecked ? 'border: 1px solid #2196f3; background-color: rgba(33,150,243,0.12); font-weight: 600;' : 'border: 1px solid #e0e6ed; opacity: 0.6;' }}">
+                                        <span class="truncate" title="{{ $tItem->name }}">{{ $tChecked ? '✓' : '○' }} {{ $tItem->name }}</span>
+                                        @if($tChecked && $tDate)
+                                            <span class="text-[10px] shrink-0">{{ $tDate->format('d M') }}</span>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    {{-- Payment Tracking --}}
+                    @if(($paymentItems ?? collect())->isNotEmpty())
+                        <div class="rounded-lg border-l-4 border-success bg-success/5 p-3 dark:bg-success/10">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-semibold uppercase text-success">Payment Tracking</span>
+                                <a href="{{ route('admin.applications.edit', $latestApp->id) }}" class="text-[11px] font-medium text-success hover:underline">Edit</a>
+                            </div>
+                            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;" class="text-[11px]">
+                                @foreach($paymentItems as $pItem)
+                                    @php
+                                        $pStatus = $latestItemStatuses->get($pItem->id);
+                                        $pChecked = $pStatus ? $pStatus->is_checked : ($pItem->legacy_column ? (bool) $latestApp->{$pItem->legacy_column} : false);
+                                        $pNote = $pStatus?->note ?? ($pItem->legacy_note_column ? $latestApp->{$pItem->legacy_note_column} : null);
+                                    @endphp
+                                    <div class="flex items-center rounded px-2 py-1.5"
+                                         @if($pNote) title="{{ $pItem->name }}: {{ $pNote }}" @else title="{{ $pItem->name }}" @endif
+                                         style="gap: 6px; {{ $pChecked ? 'border: 1px solid #00ab55; background-color: rgba(0,171,85,0.12); font-weight: 600;' : 'border: 1px solid #e0e6ed; opacity: 0.6;' }}">
+                                        <span class="truncate">{{ $pChecked ? '✓' : '○' }} {{ $pItem->name }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
 
                     @if($checklistTotal > 0)
                         <div class="pt-3 mt-3 border-t border-gray-100 dark:border-[#1b2e4b]">

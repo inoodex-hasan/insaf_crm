@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\v1;
 
 use App\Http\Controllers\Api\BaseApiController;
+use App\Models\ApplicationSettingItem;
 use App\Models\CountryRemark;
 use App\Models\CourseIntake;
 use App\Models\Currency;
@@ -17,6 +18,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class AdminUtilityApiController extends BaseApiController
 {
@@ -396,5 +398,130 @@ class AdminUtilityApiController extends BaseApiController
         }
 
         return $this->sendResponse(['user_id' => $user->id], 'User 2FA reset successfully.');
+    }
+
+    // =========================================================================
+    // 8. Dynamic Application Status Settings (status, tracking, payment)
+    // =========================================================================
+
+    public function applicationSettings(Request $request): JsonResponse
+    {
+        $this->authorize('*admin|*editor|*application');
+
+        $query = ApplicationSettingItem::with('country:id,name')->orderBy('type')->ordered();
+
+        if ($type = $request->query('type')) {
+            if (in_array($type, ['status', 'tracking', 'payment'], true)) {
+                $query->where('type', $type);
+            }
+        }
+
+        if ($request->filled('country_id')) {
+            if ($request->query('country_id') === 'global') {
+                $query->whereNull('country_id');
+            } else {
+                $query->forCountry((int) $request->query('country_id'));
+            }
+        }
+
+        if ($request->has('is_active')) {
+            $query->where('is_active', filter_var($request->query('is_active'), FILTER_VALIDATE_BOOLEAN));
+        }
+
+        return $this->sendResponse($query->get(), 'Application setting items retrieved successfully.');
+    }
+
+    public function storeApplicationSetting(Request $request): JsonResponse
+    {
+        $this->authorize('*admin|*editor|*application');
+
+        $validated = $request->validate([
+            'country_id' => ['nullable', 'exists:countries,id'],
+            'type' => ['required', 'in:status,tracking,payment'],
+            'name' => ['required', 'string', 'max:255'],
+            'code' => ['nullable', 'string', 'max:100'],
+            'has_date' => ['nullable', 'boolean'],
+            'has_note' => ['nullable', 'boolean'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $code = $validated['code']
+            ?? ($validated['type'] === 'status'
+                ? Str::slug($validated['name'], '_')
+                : Str::slug($validated['name'], '_') . '_' . Str::lower(Str::random(4)));
+
+        $item = ApplicationSettingItem::create([
+            'country_id' => $validated['country_id'] ?? null,
+            'type' => $validated['type'],
+            'name' => trim($validated['name']),
+            'code' => $code,
+            'has_date' => $validated['type'] === 'status' ? false : (bool) ($validated['has_date'] ?? false),
+            'has_note' => $validated['type'] === 'status' ? false : (bool) ($validated['has_note'] ?? false),
+            'sort_order' => (int) ($validated['sort_order'] ?? ((ApplicationSettingItem::where('type', $validated['type'])->max('sort_order') ?? 0) + 10)),
+            'is_active' => array_key_exists('is_active', $validated) ? (bool) $validated['is_active'] : true,
+        ]);
+
+        return $this->sendResponse($item->load('country:id,name'), 'Application setting item created successfully.', 201);
+    }
+
+    public function updateApplicationSetting(Request $request, ApplicationSettingItem $item): JsonResponse
+    {
+        $this->authorize('*admin|*editor|*application');
+
+        $validated = $request->validate([
+            'country_id' => ['nullable', 'exists:countries,id'],
+            'type' => ['sometimes', 'required', 'in:status,tracking,payment'],
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'has_date' => ['nullable', 'boolean'],
+            'has_note' => ['nullable', 'boolean'],
+            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'is_active' => ['nullable', 'boolean'],
+        ]);
+
+        $type = $item->is_system ? $item->type : ($validated['type'] ?? $item->type);
+
+        $item->update([
+            'country_id' => array_key_exists('country_id', $validated) ? ($validated['country_id'] ?: null) : $item->country_id,
+            'type' => $type,
+            'name' => isset($validated['name']) ? trim($validated['name']) : $item->name,
+            'has_date' => $type === 'status' ? false : (array_key_exists('has_date', $validated) ? (bool) $validated['has_date'] : $item->has_date),
+            'has_note' => $type === 'status' ? false : (array_key_exists('has_note', $validated) ? (bool) $validated['has_note'] : $item->has_note),
+            'sort_order' => array_key_exists('sort_order', $validated) && $validated['sort_order'] !== null ? (int) $validated['sort_order'] : $item->sort_order,
+            'is_active' => $item->is_system ? true : (array_key_exists('is_active', $validated) ? (bool) $validated['is_active'] : $item->is_active),
+        ]);
+
+        return $this->sendResponse($item->fresh()->load('country:id,name'), 'Application setting item updated successfully.');
+    }
+
+    public function toggleApplicationSettingStatus(ApplicationSettingItem $item): JsonResponse
+    {
+        $this->authorize('*admin|*editor|*application');
+
+        if ($item->is_system && $item->is_active) {
+            return $this->sendError('System status cannot be deactivated.', [], 422);
+        }
+
+        $item->update(['is_active' => !$item->is_active]);
+
+        return $this->sendResponse($item->fresh()->load('country:id,name'), 'Application setting item status updated.');
+    }
+
+    public function destroyApplicationSetting(ApplicationSettingItem $item): JsonResponse
+    {
+        $this->authorize('*admin|*editor|*application');
+
+        if ($item->is_system) {
+            return $this->sendError('System status cannot be deleted.', [], 422);
+        }
+
+        if ($item->statuses()->exists()) {
+            $item->update(['is_active' => false]);
+            return $this->sendResponse(['deactivated' => true, 'item' => $item->fresh()], 'Item has existing application records, so it was deactivated instead of deleted.');
+        }
+
+        $item->delete();
+
+        return $this->sendResponse(null, 'Application setting item deleted successfully.');
     }
 }

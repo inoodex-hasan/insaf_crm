@@ -25,10 +25,14 @@ class ApplicationResource extends JsonResource
             // Milestone Flags & Dates
             'offer_letter_received' => (bool) $this->offer_letter_received,
             'offer_letter_received_date' => $this->offer_letter_received_date?->format('Y-m-d'),
+            'invitation' => (bool) $this->invitation,
+            'invitation_date' => $this->invitation_date?->format('Y-m-d'),
             'vfs_appointment' => (bool) $this->vfs_appointment,
             'vfs_appointment_date' => $this->vfs_appointment_date?->format('Y-m-d'),
             'file_submission' => (bool) $this->file_submission,
             'file_submission_date' => $this->file_submission_date?->format('Y-m-d'),
+            'interview' => (bool) $this->interview,
+            'interview_date' => $this->interview_date?->format('Y-m-d'),
             'visa_status' => $this->visa_status,
             'visa_decision_date' => $this->visa_decision_date?->format('Y-m-d'),
             'visa_approval_date' => $this->visa_approval_date?->format('Y-m-d'),
@@ -41,8 +45,29 @@ class ApplicationResource extends JsonResource
             'admission_fee_status' => (bool) $this->admission_fee_status,
             'final_payment_status' => (bool) $this->final_payment_status,
             'emgs_payment_status' => (bool) $this->emgs_payment_status,
+            'file_opening_fee_status' => (bool) $this->file_opening_fee_status,
+            'application_fee_status' => (bool) $this->application_fee_status,
+            'docs_translation_fee_status' => (bool) $this->docs_translation_fee_status,
+            'docs_ready_fee_status' => (bool) $this->docs_ready_fee_status,
+            'embassy_fee_status' => (bool) $this->embassy_fee_status,
+            'embassy_fee_note' => $this->embassy_fee_note,
+            'others_fee_status' => (bool) $this->others_fee_status,
+            'others_fee_note' => $this->others_fee_note,
             'emgs_score' => $this->emgs_score,
             'final_status' => $this->final_status,
+            'dynamic_items' => $this->whenLoaded('itemStatuses', function () {
+                return $this->itemStatuses->map(function ($status) {
+                    return [
+                        'setting_item_id' => $status->application_setting_item_id,
+                        'code' => $status->settingItem?->code,
+                        'name' => $status->settingItem?->name,
+                        'type' => $status->settingItem?->type,
+                        'is_checked' => (bool) $status->is_checked,
+                        'item_date' => $status->item_date?->format('Y-m-d'),
+                        'note' => $status->note,
+                    ];
+                })->values();
+            }),
             'documents_checklist' => $this->documents_checklist,
 
             // Linked Relations

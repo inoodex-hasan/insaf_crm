@@ -105,41 +105,36 @@
     </div>
 
     {{-- Application Tracking --}}
-    <div class="panel mt-6">
-        <h5 class="text-lg font-semibold dark:text-white-light uppercase mb-4">Application Tracking</h5>
+    <div class="panel mt-6 border-l-4 border-info bg-info/5 dark:bg-info/10">
+        <div class="flex items-center justify-between mb-4">
+            <h5 class="text-lg font-semibold uppercase text-info">Application Tracking</h5>
+            @can('*editor|*application')
+                <a href="{{ route('admin.application-settings.index', ['type' => 'tracking']) }}" class="text-xs font-medium text-info hover:underline">Manage Items</a>
+            @endcan
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-            {{-- Offer Letter --}}
-            <div class="border rounded-lg p-4 {{ $application->offer_letter_received ? 'border-success bg-success/5' : 'border-gray-200' }}">
-                <div class="flex items-center gap-2 mb-2">
-                    <span class="w-4 h-4 rounded-full {{ $application->offer_letter_received ? 'bg-success' : 'bg-gray-300' }}"></span>
-                    <span class="font-semibold">Offer Letter Received</span>
+            @forelse($trackingItems as $tItem)
+                @php
+                    $tStatus = $itemStatuses->get($tItem->id);
+                    $tChecked = $tStatus ? $tStatus->is_checked : ($tItem->legacy_column ? (bool) $application->{$tItem->legacy_column} : false);
+                    $tDate = $tStatus?->item_date ?? ($tItem->legacy_date_column ? $application->{$tItem->legacy_date_column} : null);
+                    $tNote = $tStatus?->note ?? ($tItem->legacy_note_column ? $application->{$tItem->legacy_note_column} : null);
+                @endphp
+                <div class="border rounded-lg p-4 {{ $tChecked ? 'border-success bg-success/5' : 'border-gray-200' }}">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="w-4 h-4 rounded-full {{ $tChecked ? 'bg-success' : 'bg-gray-300' }}"></span>
+                        <span class="font-semibold">{{ $tItem->name }}</span>
+                    </div>
+                    @if($tChecked && $tDate)
+                        <p class="text-sm text-gray-600">Date: {{ $tDate->format('M d, Y') }}</p>
+                    @endif
+                    @if($tNote)
+                        <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">{{ $tNote }}</p>
+                    @endif
                 </div>
-                @if($application->offer_letter_received && $application->offer_letter_received_date)
-                    <p class="text-sm text-gray-600">Date: {{ $application->offer_letter_received_date->format('M d, Y') }}</p>
-                @endif
-            </div>
-
-            {{-- VFS Appointment --}}
-            <div class="border rounded-lg p-4 {{ $application->vfs_appointment ? 'border-success bg-success/5' : 'border-gray-200' }}">
-                <div class="flex items-center gap-2 mb-2">
-                    <span class="w-4 h-4 rounded-full {{ $application->vfs_appointment ? 'bg-success' : 'bg-gray-300' }}"></span>
-                    <span class="font-semibold">VFS Appointment</span>
-                </div>
-                @if($application->vfs_appointment && $application->vfs_appointment_date)
-                    <p class="text-sm text-gray-600">Date: {{ $application->vfs_appointment_date->format('M d, Y') }}</p>
-                @endif
-            </div>
-
-            {{-- File Submission --}}
-            <div class="border rounded-lg p-4 {{ $application->file_submission ? 'border-success bg-success/5' : 'border-gray-200' }}">
-                <div class="flex items-center gap-2 mb-2">
-                    <span class="w-4 h-4 rounded-full {{ $application->file_submission ? 'bg-success' : 'bg-gray-300' }}"></span>
-                    <span class="font-semibold">File Submission</span>
-                </div>
-                @if($application->file_submission && $application->file_submission_date)
-                    <p class="text-sm text-gray-600">Date: {{ $application->file_submission_date->format('M d, Y') }}</p>
-                @endif
-            </div>
+            @empty
+                <p class="text-sm text-white-dark md:col-span-3">No tracking items configured for this country.</p>
+            @endforelse
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -161,39 +156,36 @@
     </div>
 
     {{-- Payment Status --}}
-    <div class="panel mt-6">
-        <h5 class="text-lg font-semibold dark:text-white-light uppercase mb-4">Payment Status</h5>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-4">
-            <div class="border rounded-lg p-3 {{ $application->security_deposit_status ? 'border-success bg-success/5' : 'border-gray-200' }}">
-                <div class="flex items-center gap-2">
-                    <span class="w-3 h-3 rounded-full {{ $application->security_deposit_status ? 'bg-success' : 'bg-gray-300' }}"></span>
-                    <span class="text-sm font-medium">Security Deposit</span>
+    <div class="panel mt-6 border-l-4 border-success bg-success/5 dark:bg-success/10">
+        <div class="flex items-center justify-between mb-4">
+            <h5 class="text-lg font-semibold uppercase text-success">Payment Status</h5>
+            @can('*editor|*application')
+                <a href="{{ route('admin.application-settings.index', ['type' => 'payment']) }}" class="text-xs font-medium text-success hover:underline">Manage Items</a>
+            @endcan
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+            @forelse($paymentItems as $pItem)
+                @php
+                    $pStatus = $itemStatuses->get($pItem->id);
+                    $pChecked = $pStatus ? $pStatus->is_checked : ($pItem->legacy_column ? (bool) $application->{$pItem->legacy_column} : false);
+                    $pDate = $pStatus?->item_date ?? ($pItem->legacy_date_column ? $application->{$pItem->legacy_date_column} : null);
+                    $pNote = $pStatus?->note ?? ($pItem->legacy_note_column ? $application->{$pItem->legacy_note_column} : null);
+                @endphp
+                <div class="border rounded-lg p-3 {{ $pChecked ? 'border-success bg-success/5' : 'border-gray-200' }}">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full {{ $pChecked ? 'bg-success' : 'bg-gray-300' }}"></span>
+                        <span class="text-sm font-medium">{{ $pItem->name }}</span>
+                    </div>
+                    @if($pChecked && $pDate)
+                        <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">Date: {{ $pDate->format('M d, Y') }}</p>
+                    @endif
+                    @if($pNote)
+                        <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">{{ $pNote }}</p>
+                    @endif
                 </div>
-            </div>
-            <div class="border rounded-lg p-3 {{ $application->cvu_fee_status ? 'border-success bg-success/5' : 'border-gray-200' }}">
-                <div class="flex items-center gap-2">
-                    <span class="w-3 h-3 rounded-full {{ $application->cvu_fee_status ? 'bg-success' : 'bg-gray-300' }}"></span>
-                    <span class="text-sm font-medium">CVU Fee</span>
-                </div>
-            </div>
-            <div class="border rounded-lg p-3 {{ $application->admission_fee_status ? 'border-success bg-success/5' : 'border-gray-200' }}">
-                <div class="flex items-center gap-2">
-                    <span class="w-3 h-3 rounded-full {{ $application->admission_fee_status ? 'bg-success' : 'bg-gray-300' }}"></span>
-                    <span class="text-sm font-medium">Admission Fee</span>
-                </div>
-            </div>
-            <div class="border rounded-lg p-3 {{ $application->final_payment_status ? 'border-success bg-success/5' : 'border-gray-200' }}">
-                <div class="flex items-center gap-2">
-                    <span class="w-3 h-3 rounded-full {{ $application->final_payment_status ? 'bg-success' : 'bg-gray-300' }}"></span>
-                    <span class="text-sm font-medium">Final Payment</span>
-                </div>
-            </div>
-            <div class="border rounded-lg p-3 {{ $application->emgs_payment_status ? 'border-success bg-success/5' : 'border-gray-200' }}">
-                <div class="flex items-center gap-2">
-                    <span class="w-3 h-3 rounded-full {{ $application->emgs_payment_status ? 'bg-success' : 'bg-gray-300' }}"></span>
-                    <span class="text-sm font-medium">EMGS Payment</span>
-                </div>
-            </div>
+            @empty
+                <p class="text-sm text-white-dark md:col-span-4">No payment items configured for this country.</p>
+            @endforelse
             <div>
                 <label class="text-xs text-gray-500 dark:text-gray-400">EMGS Score</label>
                 <p class="font-medium">{{ $application->emgs_score ? $application->emgs_score : 'N/A' }}</p>

@@ -262,33 +262,46 @@ class UserDashboardService
                     'icon' => 'file-clock',
                     'color' => 'amber',
                     'route' => route('admin.applications.index', ['status' => 'pending', 'created_by' => $userId]),
-                    'breakdown' => [
+                    'breakdown' => array_merge(
                         [
-                            'label' => 'Pending Visa Result',
-                            'count' => (clone $userApplicationsQuery)->where('visa_status', 'pending')->count(),
-                            'route' => route('admin.applications.index', ['visa_status' => 'pending', 'created_by' => $userId]),
+                            [
+                                'label' => 'Pending Visa Result',
+                                'count' => (clone $userApplicationsQuery)->where('visa_status', 'pending')->count(),
+                                'route' => route('admin.applications.index', ['visa_status' => 'pending', 'created_by' => $userId]),
+                            ],
+                            [
+                                'label' => 'Pending Interview',
+                                'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('interview', false)->orWhereNull('interview'))->count(),
+                                'route' => route('admin.applications.index', ['created_by' => $userId]),
+                            ],
+                            [
+                                'label' => 'Pending Embassy Submission',
+                                'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('file_submission', false)->orWhereNull('file_submission'))->count(),
+                                'route' => route('admin.applications.index', ['created_by' => $userId]),
+                            ],
+                            [
+                                'label' => 'Pending Slot',
+                                'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('vfs_appointment', false)->orWhereNull('vfs_appointment'))->count(),
+                                'route' => route('admin.applications.index', ['created_by' => $userId]),
+                            ],
+                            [
+                                'label' => 'Pending Invitation',
+                                'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('invitation', false)->orWhereNull('invitation'))->count(),
+                                'route' => route('admin.applications.index', ['created_by' => $userId]),
+                            ],
+                            [
+                                'label' => 'Pending OL',
+                                'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('offer_letter_received', false)->orWhereNull('offer_letter_received'))->count(),
+                                'route' => route('admin.applications.index', ['offer_letter' => '0', 'created_by' => $userId]),
+                            ],
+                            [
+                                'label' => 'Pending Application',
+                                'count' => (clone $userApplicationsQuery)->where('status', 'pending')->count(),
+                                'route' => route('admin.applications.index', ['status' => 'pending', 'created_by' => $userId]),
+                            ],
                         ],
-                        [
-                            'label' => 'Pending Embassy Submission',
-                            'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('file_submission', false)->orWhereNull('file_submission'))->count(),
-                            'route' => route('admin.applications.index', ['created_by' => $userId]),
-                        ],
-                        [
-                            'label' => 'Pending Slot',
-                            'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('vfs_appointment', false)->orWhereNull('vfs_appointment'))->count(),
-                            'route' => route('admin.applications.index', ['created_by' => $userId]),
-                        ],
-                        [
-                            'label' => 'Pending OL',
-                            'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('offer_letter_received', false)->orWhereNull('offer_letter_received'))->count(),
-                            'route' => route('admin.applications.index', ['offer_letter' => '0', 'created_by' => $userId]),
-                        ],
-                        [
-                            'label' => 'Pending Application',
-                            'count' => (clone $userApplicationsQuery)->where('status', 'pending')->count(),
-                            'route' => route('admin.applications.index', ['status' => 'pending', 'created_by' => $userId]),
-                        ],
-                    ],
+                        $this->buildCustomPendingTrackingBreakdown($userApplicationsQuery, $userId)
+                    ),
                 ],
                 'final_files' => [
                     'title' => 'Final Files',
@@ -338,6 +351,45 @@ class UserDashboardService
                 'pending_ol' => $pendingOlApplications,
             ]
         ];
+    }
+
+    /**
+     * Include any active custom tracking items (without a legacy column) in the Pending Processing breakdown.
+     */
+    private function buildCustomPendingTrackingBreakdown($userApplicationsQuery, int $userId): array
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('application_setting_items')
+            || !\Illuminate\Support\Facades\Schema::hasTable('application_item_statuses')) {
+            return [];
+        }
+
+        $customItems = \App\Models\ApplicationSettingItem::active()
+            ->ofType('tracking')
+            ->whereNull('legacy_column')
+            ->ordered()
+            ->get();
+
+        if ($customItems->isEmpty()) {
+            return [];
+        }
+
+        $rows = [];
+        foreach ($customItems as $item) {
+            $count = (clone $userApplicationsQuery)
+                ->whereDoesntHave('itemStatuses', function ($q) use ($item) {
+                    $q->where('application_setting_item_id', $item->id)
+                      ->where('is_checked', true);
+                })
+                ->count();
+
+            $rows[] = [
+                'label' => 'Pending ' . $item->name,
+                'count' => $count,
+                'route' => route('admin.applications.index', ['created_by' => $userId]),
+            ];
+        }
+
+        return $rows;
     }
 
     /**

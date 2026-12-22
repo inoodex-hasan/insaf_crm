@@ -23,7 +23,7 @@ Route::prefix('dashboard/settings')->name('admin.settings.')->middleware('can:ma
 });
 
 // Notifications
-Route::prefix('dashboard/notifications')->name('admin.notifications.')->group(function () {
+Route::prefix('dashboard/notifications')->name('admin.notifications.')->middleware('auth')->group(function () {
     Route::get('count', [App\Http\Controllers\Admin\NotificationController::class, 'getUnreadCount'])->name('count');
     Route::get('{id}/read', [App\Http\Controllers\Admin\NotificationController::class, 'markAsRead'])->name('read');
     Route::get('read-all', [App\Http\Controllers\Admin\NotificationController::class, 'markAllAsRead'])->name('readAll');
@@ -46,6 +46,15 @@ Route::prefix('dashboard/country-remarks')->name('admin.country-remarks.')->midd
     Route::put('{remark}', [CountryRemarkController::class, 'update'])->name('update');
     Route::delete('{remark}', [CountryRemarkController::class, 'destroy'])->name('destroy');
     Route::post('{remark}/toggle-status', [CountryRemarkController::class, 'toggleStatus'])->name('toggle-status');
+});
+
+// Application Status Settings (Dynamic Country-Scoped Tracking & Payment Items)
+Route::prefix('dashboard/application-settings')->name('admin.application-settings.')->middleware(['auth', 'can:*editor|*application'])->group(function () {
+    Route::get('/', [App\Http\Controllers\Admin\ApplicationSettingItemController::class, 'index'])->name('index');
+    Route::post('/', [App\Http\Controllers\Admin\ApplicationSettingItemController::class, 'store'])->name('store');
+    Route::put('{item}', [App\Http\Controllers\Admin\ApplicationSettingItemController::class, 'update'])->name('update');
+    Route::post('{item}/toggle-status', [App\Http\Controllers\Admin\ApplicationSettingItemController::class, 'toggleStatus'])->name('toggle-status');
+    Route::delete('{item}', [App\Http\Controllers\Admin\ApplicationSettingItemController::class, 'destroy'])->name('destroy');
 });
 
 // University Management
@@ -213,7 +222,7 @@ Route::prefix('dashboard/partner-agencies')->name('admin.partner-agencies.')->mi
 });
 
 // Role Management Overrides
-Route::prefix('dashboard/roles')->name('tyro-dashboard.roles.')->group(function () {
+Route::prefix('dashboard/roles')->name('tyro-dashboard.roles.')->middleware(['auth', 'can:manage-roles'])->group(function () {
     Route::get('/', [LocalRoleController::class, 'index'])->name('index');
     Route::get('/create', [LocalRoleController::class, 'create'])->name('create');
     Route::post('/', [LocalRoleController::class, 'store'])->name('store');
@@ -257,7 +266,7 @@ Route::prefix('dashboard/marketing')->name('admin.marketing.')->group(function (
         Route::delete('{video}', [App\Http\Controllers\Admin\MarketingVideoController::class, 'destroy'])->name('destroy');
     });
 
-    Route::prefix('budget-requests')->name('budget-requests.')->group(function () {
+    Route::prefix('budget-requests')->name('budget-requests.')->middleware('can:*digital_marketing')->group(function () {
         Route::get('/', [App\Http\Controllers\Admin\MarketingBudgetRequestController::class, 'index'])->name('index');
         Route::post('/', [App\Http\Controllers\Admin\MarketingBudgetRequestController::class, 'store'])->name('store');
         Route::put('{budgetRequest}', [App\Http\Controllers\Admin\MarketingBudgetRequestController::class, 'update'])->name('update');
@@ -290,8 +299,8 @@ Route::prefix('dashboard/expenses')->name('admin.expenses.')->group(function () 
     Route::get('{expense}/edit', [App\Http\Controllers\Admin\ExpenseController::class, 'edit'])->name('edit')->middleware('can:*accountant');
     Route::put('{expense}', [App\Http\Controllers\Admin\ExpenseController::class, 'update'])->name('update')->middleware('can:*accountant');
     Route::delete('{expense}', [App\Http\Controllers\Admin\ExpenseController::class, 'destroy'])->name('destroy')->middleware('can:*accountant');
-    Route::get('/dashboard/expenses/preview', [App\Http\Controllers\Admin\ExpenseController::class, 'preview'])->name('preview')->middleware('can:*accountant');
-    Route::get('/dashboard/expenses/download', [App\Http\Controllers\Admin\ExpenseController::class, 'download'])->name('download')->middleware('can:*accountant');
+    Route::get('/preview', [App\Http\Controllers\Admin\ExpenseController::class, 'preview'])->name('preview')->middleware('can:*accountant');
+    Route::get('/download', [App\Http\Controllers\Admin\ExpenseController::class, 'download'])->name('download')->middleware('can:*accountant');
 });
 
 // Office Accounts Management

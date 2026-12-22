@@ -22,11 +22,15 @@ class Application extends Model
         'created_by',
         'offer_letter_received',
         'offer_letter_received_date',
+        'invitation',
+        'invitation_date',
         'vfs_appointment',
         'val_done',
         'vfs_appointment_date',
         'file_submission',
         'file_submission_date',
+        'interview',
+        'interview_date',
         'visa_status',
         'visa_decision_date',
         'visa_approval_date',
@@ -41,6 +45,14 @@ class Application extends Model
         'admission_fee_status',
         'final_payment_status',
         'emgs_payment_status',
+        'file_opening_fee_status',
+        'application_fee_status',
+        'docs_translation_fee_status',
+        'docs_ready_fee_status',
+        'embassy_fee_status',
+        'embassy_fee_note',
+        'others_fee_status',
+        'others_fee_note',
         'emgs_score',
         'vfs_result',
         'vfs_note',
@@ -50,19 +62,29 @@ class Application extends Model
         'tuition_fee' => 'decimal:2',
         'total_fee' => 'decimal:2',
         'offer_letter_received' => 'boolean',
+        'invitation' => 'boolean',
         'vfs_appointment' => 'boolean',
         'val_done' => 'boolean',
         'file_submission' => 'boolean',
+        'interview' => 'boolean',
         'security_deposit_status' => 'boolean',
         'cvu_fee_status' => 'boolean',
         'admission_fee_status' => 'boolean',
         'final_payment_status' => 'boolean',
         'emgs_payment_status' => 'boolean',
+        'file_opening_fee_status' => 'boolean',
+        'application_fee_status' => 'boolean',
+        'docs_translation_fee_status' => 'boolean',
+        'docs_ready_fee_status' => 'boolean',
+        'embassy_fee_status' => 'boolean',
+        'others_fee_status' => 'boolean',
         'video_taken' => 'boolean',
         'review_taken' => 'boolean',
         'offer_letter_received_date' => 'date',
+        'invitation_date' => 'date',
         'vfs_appointment_date' => 'date',
         'file_submission_date' => 'date',
+        'interview_date' => 'date',
         'visa_decision_date' => 'date',
         'visa_approval_date' => 'date',
         'documents_checklist' => 'array',
@@ -94,6 +116,18 @@ class Application extends Model
                 $application->file_submission_date = $application->file_submission_date ?? now();
             } else {
                 $application->file_submission_date = null;
+            }
+
+            if ($application->invitation) {
+                $application->invitation_date = $application->invitation_date ?? now();
+            } else {
+                $application->invitation_date = null;
+            }
+
+            if ($application->interview) {
+                $application->interview_date = $application->interview_date ?? now();
+            } else {
+                $application->interview_date = null;
             }
 
             // Auto-set visa approval date when status changes to approved
@@ -151,6 +185,76 @@ class Application extends Model
     public function documents()
     {
         return $this->hasMany(MarketingDocument::class);
+    }
+
+    public function itemStatuses()
+    {
+        return $this->hasMany(ApplicationItemStatus::class);
+    }
+
+    /**
+     * Resolve the destination country ID for this application.
+     */
+    public function getResolvedCountryIdAttribute(): ?int
+    {
+        return $this->university?->country_id
+            ?? $this->student?->country_id
+            ?? null;
+    }
+
+    /**
+     * Sync dynamic application tracking/payment items from request input,
+     * and mirror values back to legacy columns when mapped.
+     */
+    public function syncDynamicItems(array $submittedItems, ?int $userId = null): void
+    {
+        if (empty($submittedItems)) {
+            return;
+        }
+
+        $settingItems = ApplicationSettingItem::whereIn('id', array_keys($submittedItems))
+            ->get()
+            ->keyBy('id');
+
+        $legacyUpdates = [];
+
+        foreach ($submittedItems as $itemId => $payload) {
+            $settingItem = $settingItems->get((int) $itemId);
+            if (!$settingItem) {
+                continue;
+            }
+
+            $isChecked = !empty($payload['is_checked']);
+            $itemDate = null;
+            if ($settingItem->has_date && $isChecked) {
+                $itemDate = !empty($payload['item_date']) ? $payload['item_date'] : now()->toDateString();
+            }
+            $note = $settingItem->has_note ? ($payload['note'] ?? null) : null;
+
+            $this->itemStatuses()->updateOrCreate(
+                ['application_setting_item_id' => $settingItem->id],
+                [
+                    'is_checked' => $isChecked,
+                    'item_date' => $itemDate,
+                    'note' => $note,
+                    'updated_by' => $userId,
+                ]
+            );
+
+            if ($settingItem->legacy_column && in_array($settingItem->legacy_column, $this->fillable, true)) {
+                $legacyUpdates[$settingItem->legacy_column] = $isChecked;
+            }
+            if ($settingItem->legacy_date_column && in_array($settingItem->legacy_date_column, $this->fillable, true)) {
+                $legacyUpdates[$settingItem->legacy_date_column] = $itemDate;
+            }
+            if ($settingItem->legacy_note_column && in_array($settingItem->legacy_note_column, $this->fillable, true)) {
+                $legacyUpdates[$settingItem->legacy_note_column] = $note;
+            }
+        }
+
+        if (!empty($legacyUpdates)) {
+            $this->update($legacyUpdates);
+        }
     }
 
     public function getDerivedTrackingStatusAttribute(): string

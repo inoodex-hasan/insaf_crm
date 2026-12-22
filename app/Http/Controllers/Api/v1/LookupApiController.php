@@ -38,11 +38,22 @@ class LookupApiController extends BaseApiController
                 'Facebook', 'Instagram', 'Google Search', 'Website', 'Friend / Referral',
                 'Walk-in', 'Phone Call', 'WhatsApp', 'Education Fair', 'Agent / Partner', 'Other'
             ],
-            'application_statuses' => [
-                'pending', 'applied', 'submitted', 'under_review', 'conditional_offer',
-                'unconditional_offer', 'offer_received', 'accepted', 'rejected',
-                'cancelled', 'withdrawn', 'deferred'
-            ],
+            'application_statuses' => \Illuminate\Support\Facades\Schema::hasTable('application_setting_items')
+                ? (\App\Models\ApplicationSettingItem::active()
+                    ->ofType('status')
+                    ->ordered()
+                    ->pluck('code')
+                    ->values()
+                    ->all() ?: [
+                        'pending', 'applied', 'submitted', 'under_review', 'conditional_offer',
+                        'unconditional_offer', 'offer_received', 'accepted', 'rejected',
+                        'cancelled', 'withdrawn', 'deferred'
+                    ])
+                : [
+                    'pending', 'applied', 'submitted', 'under_review', 'conditional_offer',
+                    'unconditional_offer', 'offer_received', 'accepted', 'rejected',
+                    'cancelled', 'withdrawn', 'deferred'
+                ],
             'visa_statuses' => [
                 'not_applied', 'pending', 'approved', 'rejected'
             ],

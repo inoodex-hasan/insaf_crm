@@ -112,8 +112,9 @@ class ApplicationController extends Controller
         $totalCount = (clone $summaryQuery)->count();
         $pendingCount = (clone $summaryQuery)->where('status', 'pending')->count();
         $visaApprovedCount = (clone $summaryQuery)->where('visa_status', 'approved')->count();
+        $applicationStatuses = \App\Models\ApplicationSettingItem::active()->ofType('status')->ordered()->get();
 
-        return view('admin.applications.index', compact('applications', 'creators', 'totalCount', 'pendingCount', 'visaApprovedCount'));
+        return view('admin.applications.index', compact('applications', 'creators', 'totalCount', 'pendingCount', 'visaApprovedCount', 'applicationStatuses'));
     }
 
     public function create(Request $request)
@@ -121,10 +122,11 @@ class ApplicationController extends Controller
         $students = Student::orderBy('first_name')->get(['id', 'first_name', 'last_name', 'email', 'phone', 'passport_number']);
         $countries = Country::where('status', '1')->orderBy('name')->get(['id', 'name']);
         $universities = University::where('status', '1')->orderBy('name')->get(['id', 'name']);
+        $applicationStatuses = \App\Models\ApplicationSettingItem::active()->ofType('status')->ordered()->get();
 
         $selected_student = $request->get('student_id');
 
-        return view('admin.applications.create', compact('students', 'universities', 'selected_student', 'countries'));
+        return view('admin.applications.create', compact('students', 'universities', 'selected_student', 'countries', 'applicationStatuses'));
     }
 
     public function store(Request $request)
@@ -142,8 +144,12 @@ class ApplicationController extends Controller
             'referrals' => 'nullable|string',
             'notes' => 'nullable|string',
             'offer_letter_received' => 'nullable|boolean',
+            'invitation' => 'nullable|boolean',
+            'invitation_date' => 'nullable|date',
             'vfs_appointment' => 'nullable|boolean',
             'file_submission' => 'nullable|boolean',
+            'interview' => 'nullable|boolean',
+            'interview_date' => 'nullable|date',
             'visa_status' => 'nullable|in:not_applied,pending,approved,rejected',
             'tuition_fee_status' => 'nullable|in:pending,paid,partial',
             'service_charge_status' => 'nullable|in:pending,paid,partial',
@@ -156,6 +162,14 @@ class ApplicationController extends Controller
             'admission_fee_status' => 'nullable|boolean',
             'final_payment_status' => 'nullable|boolean',
             'emgs_payment_status' => 'nullable|boolean',
+            'file_opening_fee_status' => 'nullable|boolean',
+            'application_fee_status' => 'nullable|boolean',
+            'docs_translation_fee_status' => 'nullable|boolean',
+            'docs_ready_fee_status' => 'nullable|boolean',
+            'embassy_fee_status' => 'nullable|boolean',
+            'embassy_fee_note' => 'nullable|string',
+            'others_fee_status' => 'nullable|boolean',
+            'others_fee_note' => 'nullable|string',
         ]);
 
         $validated['created_by'] = auth()->id();
@@ -183,14 +197,19 @@ class ApplicationController extends Controller
 
     public function show(Application $application)
     {
-        $application->load(['student', 'university', 'university.country', 'course', 'intake', 'creator', 'payments.collector', 'commissions.user', 'documents.creator']);
+        $application->load(['student', 'university', 'university.country', 'course', 'intake', 'creator', 'payments.collector', 'commissions.user', 'documents.creator', 'itemStatuses']);
 
-        return view('admin.applications.show', compact('application'));
+        $resolvedCountryId = $application->resolved_country_id;
+        $trackingItems = \App\Models\ApplicationSettingItem::active()->ofType('tracking')->forCountry($resolvedCountryId)->ordered()->get();
+        $paymentItems = \App\Models\ApplicationSettingItem::active()->ofType('payment')->forCountry($resolvedCountryId)->ordered()->get();
+        $itemStatuses = $application->itemStatuses->keyBy('application_setting_item_id');
+
+        return view('admin.applications.show', compact('application', 'trackingItems', 'paymentItems', 'itemStatuses'));
     }
 
     public function edit(Application $application)
     {
-        $application->load('payments.collector');
+        $application->load(['payments.collector', 'university', 'student', 'itemStatuses']);
         $students = Student::orderBy('first_name')->get(['id', 'first_name', 'last_name']);
         $countries = Country::where('status', '1')->orderBy('name')->get(['id', 'name']);
         $universities = University::where('status', '1')->orderBy('name')->get(['id', 'name']);
@@ -209,7 +228,13 @@ class ApplicationController extends Controller
             $intakes = CourseIntake::where('course_id', $courseId)->get(['id', 'intake_name']);
         }
 
-        return view('admin.applications.edit', compact('application', 'students', 'universities', 'courses', 'intakes', 'countries'));
+        $resolvedCountryId = $application->resolved_country_id;
+        $applicationStatuses = \App\Models\ApplicationSettingItem::active()->ofType('status')->forCountry($resolvedCountryId)->ordered()->get();
+        $trackingItems = \App\Models\ApplicationSettingItem::active()->ofType('tracking')->forCountry($resolvedCountryId)->ordered()->get();
+        $paymentItems = \App\Models\ApplicationSettingItem::active()->ofType('payment')->forCountry($resolvedCountryId)->ordered()->get();
+        $itemStatuses = $application->itemStatuses->keyBy('application_setting_item_id');
+
+        return view('admin.applications.edit', compact('application', 'students', 'universities', 'courses', 'intakes', 'countries', 'applicationStatuses', 'trackingItems', 'paymentItems', 'itemStatuses'));
     }
 
     public function update(Request $request, Application $application)
@@ -226,11 +251,15 @@ class ApplicationController extends Controller
             'referrals' => 'nullable|string',
             'notes' => 'nullable|string',
             'offer_letter_received' => 'nullable|boolean',
+            'invitation' => 'nullable|boolean',
+            'invitation_date' => 'nullable|date',
             'vfs_appointment' => 'nullable|boolean',
             'val_done' => 'nullable|boolean',
             'vfs_appointment_date' => 'nullable|date',
             'file_submission' => 'nullable|boolean',
             'file_submission_date' => 'nullable|date',
+            'interview' => 'nullable|boolean',
+            'interview_date' => 'nullable|date',
             'visa_status' => 'nullable|in:not_applied,pending,approved,rejected',
             'visa_decision_date' => 'nullable|date',
             'tuition_fee_status' => 'nullable|in:pending,paid,partial',
@@ -244,10 +273,26 @@ class ApplicationController extends Controller
             'admission_fee_status' => 'nullable|boolean',
             'final_payment_status' => 'nullable|boolean',
             'emgs_payment_status' => 'nullable|boolean',
+            'file_opening_fee_status' => 'nullable|boolean',
+            'application_fee_status' => 'nullable|boolean',
+            'docs_translation_fee_status' => 'nullable|boolean',
+            'docs_ready_fee_status' => 'nullable|boolean',
+            'embassy_fee_status' => 'nullable|boolean',
+            'embassy_fee_note' => 'nullable|string',
+            'others_fee_status' => 'nullable|boolean',
+            'others_fee_note' => 'nullable|string',
             'emgs_score' => 'nullable|integer|min:0|max:100',
+            'dynamic_items' => 'nullable|array',
+            'dynamic_items.*.is_checked' => 'nullable|boolean',
+            'dynamic_items.*.item_date' => 'nullable|date',
+            'dynamic_items.*.note' => 'nullable|string',
         ]);
 
+        $dynamicItems = $validated['dynamic_items'] ?? [];
+        unset($validated['dynamic_items']);
+
         $application->update($validated);
+        $application->syncDynamicItems($dynamicItems, auth()->id());
 
         return redirect()
             ->route('admin.applications.index')

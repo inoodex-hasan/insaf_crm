@@ -130,7 +130,13 @@
                     <div class="form-group">
                         <label for="status">Application Status <span class="text-danger">*</span></label>
                         <select name="status" id="status" class="form-select" required>
-                            <option value="pending" selected>Pending</option>
+                            @forelse($applicationStatuses ?? [] as $statusItem)
+                                <option value="{{ $statusItem->code }}" {{ old('status', 'pending') == $statusItem->code ? 'selected' : '' }}>
+                                    {{ $statusItem->name }}
+                                </option>
+                            @empty
+                                <option value="pending" selected>Pending</option>
+                            @endforelse
                         </select>
                         @error('status')
                             <span class="text-danger text-sm">{{ $message }}</span>

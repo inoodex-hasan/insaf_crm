@@ -36,15 +36,15 @@ Route::prefix('v1')->group(function () {
         Route::post('login', [AuthController::class, 'login']);
     });
 
-    // Notifications
-    Route::get('notifications', [NotificationApiController::class, 'index']);
-    Route::get('notifications/unread-count', [NotificationApiController::class, 'unreadCount']);
-    Route::post('notifications/read-all', [NotificationApiController::class, 'markAllAsRead']);
-    Route::post('notifications/{id}/read', [NotificationApiController::class, 'markAsRead'])
-        ->whereUuid('id');
-
     // Protected Routes (Sanctum)
     Route::middleware('auth:sanctum')->group(function () {
+        // Notifications
+        Route::get('notifications', [NotificationApiController::class, 'index']);
+        Route::get('notifications/unread-count', [NotificationApiController::class, 'unreadCount']);
+        Route::post('notifications/read-all', [NotificationApiController::class, 'markAllAsRead']);
+        Route::post('notifications/{id}/read', [NotificationApiController::class, 'markAsRead'])
+            ->whereUuid('id');
+
         // Mobile Dashboard & Pipeline Intelligence
         Route::get('dashboard', [DashboardApiController::class, 'index']);
 
@@ -360,6 +360,12 @@ Route::prefix('v1')->group(function () {
             Route::put('country-remarks/{countryRemark}', [AdminUtilityApiController::class, 'updateCountryRemark']);
             Route::delete('country-remarks/{countryRemark}', [AdminUtilityApiController::class, 'destroyCountryRemark']);
             Route::post('country-remarks/{countryRemark}/toggle-status', [AdminUtilityApiController::class, 'toggleCountryRemarkStatus']);
+
+            Route::get('application-settings', [AdminUtilityApiController::class, 'applicationSettings']);
+            Route::post('application-settings', [AdminUtilityApiController::class, 'storeApplicationSetting']);
+            Route::put('application-settings/{item}', [AdminUtilityApiController::class, 'updateApplicationSetting']);
+            Route::post('application-settings/{item}/toggle-status', [AdminUtilityApiController::class, 'toggleApplicationSettingStatus']);
+            Route::delete('application-settings/{item}', [AdminUtilityApiController::class, 'destroyApplicationSetting']);
 
             Route::get('student-payment-statuses', [AdminUtilityApiController::class, 'studentPaymentStatuses']);
             Route::post('student-payment-statuses', [AdminUtilityApiController::class, 'storeStudentPaymentStatus']);
