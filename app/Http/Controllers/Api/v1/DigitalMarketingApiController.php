@@ -34,6 +34,7 @@ class DigitalMarketingApiController extends BaseApiController
     {
         $validator = Validator::make($request->all(), [
             'name' => ['required', 'string', 'max:255'],
+            'team_name' => ['nullable', 'string', 'max:255'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'boosting_status' => ['nullable', 'string', 'in:active,paused,completed,not_started'],
@@ -58,6 +59,7 @@ class DigitalMarketingApiController extends BaseApiController
     {
         $validator = Validator::make($request->all(), [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'team_name' => ['nullable', 'string', 'max:255'],
             'start_date' => ['sometimes', 'required', 'date'],
             'end_date' => ['nullable', 'date'],
             'boosting_status' => ['nullable', 'string', 'in:active,paused,completed,not_started'],
@@ -168,6 +170,10 @@ class DigitalMarketingApiController extends BaseApiController
     {
         $validator = Validator::make($request->all(), [
             'video_name' => ['required', 'string', 'max:255'],
+            'editor_name' => ['nullable', 'string', 'max:255'],
+            'upload_date' => ['nullable', 'date'],
+            'working_start_date' => ['nullable', 'date'],
+            'working_end_date' => ['nullable', 'date', 'after_or_equal:working_start_date'],
             'status' => ['nullable', 'string', 'max:50'],
         ]);
 
@@ -183,6 +189,10 @@ class DigitalMarketingApiController extends BaseApiController
     {
         $validator = Validator::make($request->all(), [
             'video_name' => ['sometimes', 'required', 'string', 'max:255'],
+            'editor_name' => ['nullable', 'string', 'max:255'],
+            'upload_date' => ['nullable', 'date'],
+            'working_start_date' => ['nullable', 'date'],
+            'working_end_date' => ['nullable', 'date', 'after_or_equal:working_start_date'],
             'status' => ['nullable', 'string', 'max:50'],
         ]);
 

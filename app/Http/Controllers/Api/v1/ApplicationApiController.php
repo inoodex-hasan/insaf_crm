@@ -372,6 +372,7 @@ class ApplicationApiController extends BaseApiController
             'invitation' => 'nullable|boolean',
             'invitation_date' => 'nullable|date',
             'vfs_appointment' => 'nullable|boolean',
+            'val_done' => 'nullable|boolean',
             'vfs_appointment_date' => 'nullable|date',
             'file_submission' => 'nullable|boolean',
             'file_submission_date' => 'nullable|date',

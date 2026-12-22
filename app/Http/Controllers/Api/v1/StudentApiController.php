@@ -440,7 +440,7 @@ class StudentApiController extends BaseApiController
             'dob' => ['nullable', 'date'],
             'country_id' => ['nullable', 'exists:countries,id'],
             'current_stage' => ['nullable', 'string', 'in:lead,counseling,payment,application,offer,visa,enrolled'],
-            'current_status' => ['nullable', 'string', 'in:pending,applied,rejected,withdrawn,visa_processing,enrolled'],
+            'current_status' => ['nullable', 'string', 'max:100'],
             'assigned_marketing_id' => ['nullable', 'exists:users,id'],
             'assigned_consultant_id' => ['nullable', 'exists:users,id'],
             'assigned_application_id' => ['nullable', 'exists:users,id'],

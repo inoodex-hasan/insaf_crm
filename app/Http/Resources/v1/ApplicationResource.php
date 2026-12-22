@@ -21,6 +21,9 @@ class ApplicationResource extends JsonResource
             'notes' => $this->notes,
             'internal_notes' => $this->internal_notes,
             'application_priority' => $this->application_priority,
+            'video_taken' => (bool) $this->video_taken,
+            'review_taken' => (bool) $this->review_taken,
+            'referrals' => $this->referrals,
 
             // Milestone Flags & Dates
             'offer_letter_received' => (bool) $this->offer_letter_received,
@@ -28,6 +31,7 @@ class ApplicationResource extends JsonResource
             'invitation' => (bool) $this->invitation,
             'invitation_date' => $this->invitation_date?->format('Y-m-d'),
             'vfs_appointment' => (bool) $this->vfs_appointment,
+            'val_done' => (bool) $this->val_done,
             'vfs_appointment_date' => $this->vfs_appointment_date?->format('Y-m-d'),
             'file_submission' => (bool) $this->file_submission,
             'file_submission_date' => $this->file_submission_date?->format('Y-m-d'),

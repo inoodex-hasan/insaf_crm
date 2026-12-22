@@ -104,6 +104,7 @@ class LeadApiController extends BaseApiController
             'source' => 'nullable|string|max:255',
             'priority' => 'nullable|in:low,medium,high',
             'next_follow_up_at' => 'nullable|date_format:Y-m-d',
+            'office_visit_date' => 'nullable|date_format:Y-m-d',
             'notes' => 'nullable|string',
         ]);
 
@@ -164,6 +165,7 @@ class LeadApiController extends BaseApiController
             'status' => 'nullable|string',
             'priority' => 'nullable|in:low,medium,high',
             'next_follow_up_at' => 'nullable|date_format:Y-m-d',
+            'office_visit_date' => 'nullable|date_format:Y-m-d',
             'notes' => 'nullable|string',
         ]);
 
