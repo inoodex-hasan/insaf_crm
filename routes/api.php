@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\v1\UniversityApiController;
 use App\Http\Controllers\Api\v1\CourseApiController;
 use App\Http\Controllers\Api\v1\UserApiController;
 use App\Http\Controllers\Api\v1\VfsChecklistApiController;
+use App\Http\Controllers\Api\v1\MarketingWorkflowApiController;
 use App\Http\Controllers\Api\v1\PaymentApiController;
 use App\Http\Controllers\Api\v1\InvoiceApiController;
 use App\Http\Controllers\Api\v1\DigitalMarketingApiController;
@@ -379,6 +380,17 @@ Route::prefix('v1')->group(function () {
 
             Route::get('audit-logs', [AdminUtilityApiController::class, 'auditLogs']);
             Route::post('users/{user}/reset-2fa', [AdminUtilityApiController::class, 'resetUserTwoFactor']);
+        });
+
+        // Digital Marketing Workflow (Count Down, Videos, Budget Requests)
+        Route::prefix('marketing')->group(function () {
+            Route::get('countdown', [MarketingWorkflowApiController::class, 'countdown']);
+            Route::get('videos', [MarketingWorkflowApiController::class, 'videos']);
+            Route::post('videos', [MarketingWorkflowApiController::class, 'storeVideo']);
+            Route::put('videos/{video}', [MarketingWorkflowApiController::class, 'updateVideo']);
+            Route::get('budget-requests', [MarketingWorkflowApiController::class, 'budgetRequests']);
+            Route::post('budget-requests', [MarketingWorkflowApiController::class, 'storeBudgetRequest']);
+            Route::put('budget-requests/{budgetRequest}', [MarketingWorkflowApiController::class, 'updateBudgetRequest']);
         });
     });
 });

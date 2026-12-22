@@ -257,6 +257,13 @@ Route::prefix('dashboard/marketing')->name('admin.marketing.')->group(function (
         Route::delete('{video}', [App\Http\Controllers\Admin\MarketingVideoController::class, 'destroy'])->name('destroy');
     });
 
+    Route::prefix('budget-requests')->name('budget-requests.')->group(function () {
+        Route::get('/', [App\Http\Controllers\Admin\MarketingBudgetRequestController::class, 'index'])->name('index');
+        Route::post('/', [App\Http\Controllers\Admin\MarketingBudgetRequestController::class, 'store'])->name('store');
+        Route::put('{budgetRequest}', [App\Http\Controllers\Admin\MarketingBudgetRequestController::class, 'update'])->name('update');
+        Route::delete('{budgetRequest}', [App\Http\Controllers\Admin\MarketingBudgetRequestController::class, 'destroy'])->name('destroy');
+    });
+
     // Standalone Poster Assets
     Route::prefix('posters')->name('posters.')->middleware('can:*digital_marketing')->group(function () {
         Route::get('/', [App\Http\Controllers\Admin\MarketingPosterController::class, 'index'])->name('index');

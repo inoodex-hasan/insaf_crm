@@ -217,6 +217,30 @@
             </a>
         @endif
 
+        <!-- Card: Office Visit -->
+        @php $c = $cards['office_visit'] ?? null; @endphp
+        @if($c)
+            <a href="{{ $c['route'] }}"
+               class="group transition hover:-translate-y-0.5 hover:shadow-md cursor-pointer select-none"
+               style="display: flex; flex-direction: column; justify-content: space-between; background: #ffffff; border-radius: 8px; border: 1px solid #e0e6ed; border-left: 4px solid #16a34a; padding: 14px 16px; text-decoration: none;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                    <span class="text-sm font-semibold text-slate-700 dark:text-slate-200 group-hover:text-primary transition truncate">
+                        Office Visit
+                    </span>
+                    <svg class="h-4 w-4 text-slate-400 group-hover:text-primary transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                </div>
+                <div class="text-2xl font-bold text-slate-900 dark:text-white" style="margin-top: 8px; line-height: 1.2;">
+                    {{ number_format($c['count']) }}
+                </div>
+                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 flex items-center justify-between">
+                    <span class="truncate">{{ $c['subtitle'] }}</span>
+                    <span class="opacity-0 group-hover:opacity-100 transition text-primary font-bold">&rarr;</span>
+                </div>
+            </a>
+        @endif
+
         <!-- Card 6: Pending Processing (Expandable Floating Dropdown) -->
         @php $c = $cards['ol_pending'] ?? null; @endphp
         @if($c)
@@ -296,27 +320,6 @@
                 </div>
                 <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 flex items-center justify-between">
                     <span class="truncate">{{ $c['title'] }}</span>
-                    <span class="opacity-0 group-hover:opacity-100 transition text-primary font-bold">&rarr;</span>
-                </div>
-            </a>
-        @endif
-
-        <!-- Card 9: Payment History -->
-        @php $c = $cards['payments'] ?? null; @endphp
-        @if($c)
-            <a href="{{ $c['route'] }}"
-               class="group transition hover:-translate-y-0.5 hover:shadow-md cursor-pointer select-none"
-               style="display: flex; flex-direction: column; justify-content: space-between; background: #ffffff; border-radius: 8px; border: 1px solid #e0e6ed; border-left: 4px solid #16a34a; padding: 14px 16px; text-decoration: none;">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                    <span class="text-sm font-semibold text-slate-700 dark:text-slate-200 group-hover:text-primary transition truncate">
-                        Payment History
-                    </span>
-                    <svg class="h-4 w-4 text-slate-400 group-hover:text-primary transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                </div>
-                <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-4 flex items-center justify-between">
-                    <span class="truncate">View payment records</span>
                     <span class="opacity-0 group-hover:opacity-100 transition text-primary font-bold">&rarr;</span>
                 </div>
             </a>

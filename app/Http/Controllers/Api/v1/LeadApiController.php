@@ -56,7 +56,18 @@ class LeadApiController extends BaseApiController
             $query->where('created_by', $collectedBy);
         }
 
-        $dateType = in_array($request->input('date_type'), ['created_at', 'next_follow_up_at'])
+        if ($consultantId = $request->get('consultant_id')) {
+            $query->where(function ($q) use ($consultantId) {
+                $q->where('consultant_id', $consultantId)
+                    ->orWhere('created_by', $consultantId);
+            });
+        }
+
+        if ($request->boolean('has_follow_up')) {
+            $query->whereNotNull('next_follow_up_at');
+        }
+
+        $dateType = in_array($request->input('date_type'), ['created_at', 'next_follow_up_at', 'last_contacted_at'])
             ? $request->input('date_type')
             : 'created_at';
 
@@ -214,6 +225,10 @@ class LeadApiController extends BaseApiController
         } else {
             $validated['status'] = $validated['status'] ?? $lead->status;
             $validated['priority'] = $validated['priority'] ?? $lead->priority ?? 'low';
+        }
+
+        if (($validated['status'] ?? null) === 'contacted' && (!$lead || $lead->status !== 'contacted' || !$lead->last_contacted_at)) {
+            $validated['last_contacted_at'] = now();
         }
 
         if (Schema::hasColumn('leads', 'follow_up_history')) {

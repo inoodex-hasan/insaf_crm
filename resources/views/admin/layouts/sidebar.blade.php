@@ -197,6 +197,7 @@
                     </a>
                     <ul x-show="open" x-collapse class="mt-1 space-y-1 rounded-md bg-gray-100 p-2 dark:bg-[#1b2e4b]">
                         <li><a href="{{ route('admin.marketing.campaigns.index') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726]">Campaigns</a></li>
+                        <li><a href="{{ route('admin.marketing.budget-requests.index') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726]">Budget Requests</a></li>
                         <li><a href="{{ route('admin.marketing.videos.index') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726]">Videos</a></li>
                         <li><a href="{{ route('admin.marketing.posters.index') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726]">Posters</a></li>
                     </ul>

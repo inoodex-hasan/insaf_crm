@@ -48,6 +48,21 @@ class StudentController extends Controller
             });
         }
 
+        if ($request->boolean('active_only')) {
+            $query->whereDoesntHave('applications', function ($q) {
+                $q->whereIn('status', ['successfully_completed', 'withdrawn']);
+            });
+
+            if ($filterUserId = $request->get('user_id')) {
+                $query->where(function ($q) use ($filterUserId) {
+                    $q->where('assigned_consultant_id', $filterUserId)
+                        ->orWhere('assigned_marketing_id', $filterUserId)
+                        ->orWhere('assigned_application_id', $filterUserId)
+                        ->orWhere('created_by', $filterUserId);
+                });
+            }
+        }
+
         $students = $query->latest()->paginate(15)->withQueryString();
 
         $collectors = User::whereHas('roles', function ($q) {
@@ -106,8 +121,11 @@ class StudentController extends Controller
 
         if ($request->filled('lead_id')) {
             $lead = Lead::find($request->lead_id);
-            if ($lead && empty($validated['assigned_marketing_id'])) {
-                $validated['assigned_marketing_id'] = $lead->created_by;
+            if ($lead) {
+                if (empty($validated['assigned_marketing_id'])) {
+                    $validated['assigned_marketing_id'] = $lead->created_by;
+                }
+                $lead->update(['status' => 'converted']);
             }
         }
         if (empty($validated['assigned_consultant_id'])) {

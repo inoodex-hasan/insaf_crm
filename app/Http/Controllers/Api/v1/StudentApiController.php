@@ -145,6 +145,13 @@ class StudentApiController extends BaseApiController
             $validated['password'] = Hash::make($validated['password']);
         }
 
+        if ($request->filled('lead_id')) {
+            $lead = \App\Models\Lead::find($request->lead_id);
+            if ($lead) {
+                $lead->update(['status' => 'converted']);
+            }
+        }
+
         $student = Student::create($validated);
         $student->load(['country', 'university', 'course', 'intake', 'marketingAssignee', 'consultantAssignee', 'applicationAssignee', 'creator']);
 

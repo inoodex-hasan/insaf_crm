@@ -132,6 +132,7 @@
                         <option value="Online Chat" {{ old('source') == 'Online Chat' ? 'selected' : '' }}>Website Chat
                         </option>
                         <option value="Walk-in" {{ old('source') == 'Walk-in' ? 'selected' : '' }}>Walk-in</option>
+                        <option value="Number Collected" {{ old('source') == 'Number Collected' ? 'selected' : '' }}>Number Collected</option>
                     </select>
                     @error('source') <span class="text-danger text-sm">{{ $message }}</span> @enderror
                 </div>
@@ -180,6 +181,26 @@
                         <option value="high" {{ old('priority') == 'high' ? 'selected' : '' }}>High</option>
                     </select>
                     @error('priority') <span class="text-danger text-sm">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select name="status" id="status" class="form-select" onchange="document.getElementById('office_visit_date_group').style.display = this.value === 'office_visit' ? '' : 'none'">
+                        <option value="pending" {{ old('status', 'pending') == 'pending' ? 'selected' : '' }}>Pending</option>
+                        <option value="contacted" {{ old('status') == 'contacted' ? 'selected' : '' }}>Contacted</option>
+                        <option value="office_visit" {{ old('status') == 'office_visit' ? 'selected' : '' }}>Office Visit</option>
+                        <option value="office_visited" {{ old('status') == 'office_visited' ? 'selected' : '' }}>Office Visited</option>
+                        <option value="converted" {{ old('status') == 'converted' ? 'selected' : '' }}>Converted</option>
+                        <option value="lost" {{ old('status') == 'lost' ? 'selected' : '' }}>Lost</option>
+                    </select>
+                    @error('status') <span class="text-danger text-sm">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="form-group" id="office_visit_date_group" style="{{ old('status') == 'office_visit' ? '' : 'display:none;' }}">
+                    <label for="office_visit_date">Office Visit Date</label>
+                    <input type="date" name="office_visit_date" id="office_visit_date" class="form-input"
+                        value="{{ old('office_visit_date') }}" />
+                    @error('office_visit_date') <span class="text-danger text-sm">{{ $message }}</span> @enderror
                 </div>
 
                 <div class="form-group">

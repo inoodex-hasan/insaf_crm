@@ -243,17 +243,6 @@
                             </select>
                         </div>
 
-                        <!-- ESL / ELP Available -->
-                        <div class="pt-1">
-                            <label class="checkbox-item" style="font-weight: 500;">
-                                <input type="checkbox" 
-                                       name="esl_available" 
-                                       value="1" 
-                                       {{ request('esl_available') ? 'checked' : '' }}>
-                                <span>ESL / ELP Available</span>
-                            </label>
-                        </div>
-
                     </div>
                 </div>
 
@@ -276,18 +265,6 @@
                                 <span>{{ $reqLabel }}</span>
                             </label>
                         @endforeach
-
-                        <!-- STEM Programs Flag with Info Tooltip -->
-                        <label class="checkbox-item" style="padding-top: 6px; border-top: 1px dashed #e2e8f0;">
-                            <input type="checkbox" 
-                                   name="stem_program" 
-                                   value="1" 
-                                   {{ request('stem_program') ? 'checked' : '' }}>
-                            <span class="flex items-center gap-1">
-                                STEM Programs
-                                <span class="stem-info-bubble" title="Science, Technology, Engineering, Maths">ⓘ</span>
-                            </span>
-                        </label>
                     </div>
                 </div>
 
@@ -317,7 +294,7 @@
                 </span>
             </div>
 
-            @if(request()->hasAny(['keyword', 'intake_month', 'intake_year', 'country_id', 'state_province', 'program_levels', 'study_area', 'discipline_area', 'duration_type', 'requirements', 'esl_available', 'stem_program']))
+            @if(request()->hasAny(['keyword', 'intake_month', 'intake_year', 'country_id', 'state_province', 'program_levels', 'study_area', 'discipline_area', 'duration_type', 'requirements']))
                 <a href="{{ route('admin.search-program.index') }}" class="active-filter-badge">
                     <span>Clear Active Filters</span>
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -340,12 +317,6 @@
                                 <span class="badge-pill badge-level">{{ $course->program_level_label }}</span>
                                 @if($course->study_area)
                                     <span class="badge-pill badge-study-area">{{ $course->study_area }}</span>
-                                @endif
-                                @if($course->stem_program)
-                                    <span class="badge-pill badge-stem">STEM Certified</span>
-                                @endif
-                                @if($course->esl_available)
-                                    <span class="badge-pill badge-esl">ESL Available</span>
                                 @endif
                             </div>
 
@@ -582,12 +553,6 @@
                                     <template x-for="r in selectedCourse.requirements" :key="r">
                                         <span class="badge bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold px-2 py-1 rounded uppercase" x-text="r.replace('_', ' ')"></span>
                                     </template>
-                                </template>
-                                <template x-if="selectedCourse?.stem_program">
-                                    <span class="badge bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[10px] font-bold px-2 py-1 rounded">STEM CERTIFIED</span>
-                                </template>
-                                <template x-if="selectedCourse?.esl_available">
-                                    <span class="badge bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10px] font-bold px-2 py-1 rounded">ESL / ELP AVAILABLE</span>
                                 </template>
                             </div>
                         </div>
@@ -1826,7 +1791,7 @@
 <script>
     function searchProgramHub() {
         return {
-            advancedOpen: {{ request()->hasAny(['program_levels', 'country_id', 'state_province', 'study_area', 'discipline_area', 'duration_type', 'requirements', 'esl_available', 'stem_program']) ? 'true' : 'false' }},
+            advancedOpen: {{ request()->hasAny(['program_levels', 'country_id', 'state_province', 'study_area', 'discipline_area', 'duration_type', 'requirements']) ? 'true' : 'false' }},
             modalOpen: false,
             selectedCourse: null,
             selectedUniversity: null,
@@ -1856,7 +1821,7 @@
                 // Smoothly scroll down to results if search was applied or filters/pagination active
                 const shouldScroll = sessionStorage.getItem('scroll_to_results') === '1' 
                     || window.location.hash === '#search-results'
-                    || @js(request()->hasAny(['applied_search', 'keyword', 'country_id', 'state_province', 'program_levels', 'study_area', 'discipline_area', 'duration_type', 'requirements', 'esl_available', 'stem_program', 'page']));
+                    || @js(request()->hasAny(['applied_search', 'keyword', 'country_id', 'state_province', 'program_levels', 'study_area', 'discipline_area', 'duration_type', 'requirements', 'page']));
 
                 if (shouldScroll) {
                     sessionStorage.removeItem('scroll_to_results');

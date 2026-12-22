@@ -24,6 +24,7 @@ class Lead extends Model
         'notes',
         'last_contacted_at',
         'next_follow_up_at',
+        'office_visit_date',
         'follow_up_history',
         'created_by',
         'consultant_id',
@@ -32,6 +33,7 @@ class Lead extends Model
     protected $casts = [
         'last_contacted_at' => 'datetime',
         'next_follow_up_at' => 'datetime',
+        'office_visit_date' => 'date',
         'follow_up_history' => 'array',
     ];
 

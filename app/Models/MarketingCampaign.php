@@ -11,6 +11,7 @@ class MarketingCampaign extends Model
 
     protected $fillable = [
         'name',
+        'team_name',
         'start_date',
         'end_date',
         'boosting_status',

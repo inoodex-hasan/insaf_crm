@@ -51,6 +51,17 @@
                             <option value="Messenger" {{ request('source') == 'Messenger' ? 'selected' : '' }}>FB Messenger</option>
                             <option value="Online Chat" {{ request('source') == 'Online Chat' ? 'selected' : '' }}>Website Chat</option>
                             <option value="Walk-in" {{ request('source') == 'Walk-in' ? 'selected' : '' }}>Walk-in</option>
+                            <option value="Number Collected" {{ request('source') == 'Number Collected' ? 'selected' : '' }}>Number Collected</option>
+                        </select>
+
+                        <select name="status" class="form-select text-xs" style="height: 36px; width: 125px; border-radius: 6px;" onchange="this.form.submit()">
+                            <option value="">All Statuses</option>
+                            <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
+                            <option value="contacted" {{ request('status') == 'contacted' ? 'selected' : '' }}>Contacted</option>
+                            <option value="office_visit" {{ request('status') == 'office_visit' ? 'selected' : '' }}>Office Visit</option>
+                            <option value="office_visited" {{ request('status') == 'office_visited' ? 'selected' : '' }}>Office Visited</option>
+                            <option value="converted" {{ request('status') == 'converted' ? 'selected' : '' }}>Converted</option>
+                            <option value="lost" {{ request('status') == 'lost' ? 'selected' : '' }}>Lost</option>
                         </select>
 
                         <select name="priority" class="form-select text-xs" style="height: 36px; width: 120px; border-radius: 6px;" onchange="this.form.submit()">
@@ -88,7 +99,7 @@
                             </button>
                         </div>
 
-                        @if(request('search') || request('source') || request('priority') || request('collected_by') || request('from_date') || request('to_date'))
+                        @if(request('search') || request('status') || request('source') || request('priority') || request('collected_by') || request('from_date') || request('to_date'))
                             <a href="{{ route('admin.marketing.leads.index') }}" class="btn btn-outline-danger btn-sm text-xs" style="height: 36px; display: inline-flex; align-items: center;">Reset</a>
                         @endif
                     </div>
@@ -119,7 +130,7 @@
                             <th>Priority</th>
                             <th>Contact Source</th>
                             <th>Follow-up Date</th>
-                            <th>Created At</th>
+                            <th>Appointment Date</th>
                             @canany(['*marketing', '*consultant'])
                                 <th class="text-center">Action</th>
                             @endcanany
@@ -184,7 +195,11 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <span class="badge badge-outline-primary">{{ $lead->created_at->format('M d, Y') }}</span>
+                                    @if($lead->office_visit_date)
+                                        <span class="badge badge-outline-primary">{{ $lead->office_visit_date->format('M d, Y') }}</span>
+                                    @else
+                                        <span class="text-white-dark text-xs">N/A</span>
+                                    @endif
                                 </td>
                                 @canany(['*marketing', '*consultant'])
                                     <td class="text-center">
@@ -215,7 +230,7 @@
                                                                 <line x1="20" y1="8" x2="20" y2="14"></line>
                                                                 <line x1="23" y1="11" x2="17" y2="11"></line>
                                                             </svg>
-                                                            Convert to Student
+                                                            Convert (Final File)
                                                         </a>
                                                     </li>
                                                     <li>

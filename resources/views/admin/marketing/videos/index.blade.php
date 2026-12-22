@@ -16,6 +16,18 @@
                 <input type="text" name="video_name" placeholder="Video name" class="form-input" required />
             </div>
             <div>
+                <input type="text" name="editor_name" placeholder="Editor Appoint Name" class="form-input" />
+            </div>
+            <div>
+                <input type="date" name="upload_date" title="Upload Date" class="form-input" />
+            </div>
+            <div>
+                <input type="date" name="working_start_date" title="Working Start Date" class="form-input" />
+            </div>
+            <div>
+                <input type="date" name="working_end_date" title="Working End Date" class="form-input" />
+            </div>
+            <div>
                 <select name="status" class="form-select">
                     <option value="pending">Pending</option>
                     <option value="not_edited">Not Edited</option>
@@ -81,6 +93,9 @@
                     <thead>
                         <tr>
                             <th>Video Name</th>
+                            <th>Editor</th>
+                            <th>Upload Date</th>
+                            <th>Working Date</th>
                             <th>Status</th>
                             <th>Created</th>
                             <th class="text-center">Action</th>
@@ -90,6 +105,15 @@
                         @forelse($videos as $video)
                             <tr>
                                 <td>{{ $video->video_name }}</td>
+                                <td>{{ $video->editor_name ?? '-' }}</td>
+                                <td>{{ $video->upload_date ? $video->upload_date->format('d M Y') : '-' }}</td>
+                                <td>
+                                    @if($video->working_start_date || $video->working_end_date)
+                                        {{ $video->working_start_date ? $video->working_start_date->format('d M Y') : '?' }} – {{ $video->working_end_date ? $video->working_end_date->format('d M Y') : '?' }}
+                                    @else
+                                        -
+                                    @endif
+                                </td>
                                 <td>
                                     @php
                                         $vClass = [
@@ -142,9 +166,10 @@
                             </tr>
 
                             <!-- Edit Modal -->
-                            <div id="edit-modal-{{ $video->id }}" class="hidden fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 p-4">
-                                <div class="panel w-full max-w-md">
-                                    <h3 class="text-lg font-bold mb-4">Edit Video</h3>
+                            <div id="edit-modal-{{ $video->id }}" class="hidden modal-overlay-full">
+                                <div class="flex min-h-screen items-center justify-center px-4 py-8">
+                                    <div class="w-full max-w-lg rounded-xl border border-[#e0e6ed] bg-white p-5 shadow-xl dark:border-[#1b2e4b] dark:bg-[#1b2e4b]">
+                                        <h3 class="text-lg font-bold mb-4">Edit Video</h3>
                                     <form action="{{ route('admin.marketing.videos.update', $video) }}" method="POST">
                                         @csrf
                                         @method('PUT')
@@ -152,6 +177,24 @@
                                             <div>
                                                 <label class="text-sm font-bold">Video Name</label>
                                                 <input type="text" name="video_name" value="{{ $video->video_name }}" class="form-input" required />
+                                            </div>
+                                            <div>
+                                                <label class="text-sm font-bold">Editor Appoint Name</label>
+                                                <input type="text" name="editor_name" value="{{ $video->editor_name }}" class="form-input" />
+                                            </div>
+                                            <div>
+                                                <label class="text-sm font-bold">Upload Date</label>
+                                                <input type="date" name="upload_date" value="{{ $video->upload_date?->format('Y-m-d') }}" class="form-input" />
+                                            </div>
+                                            <div style="display: flex; gap: 8px;">
+                                                <div style="flex: 1;">
+                                                    <label class="text-sm font-bold">Working Start</label>
+                                                    <input type="date" name="working_start_date" value="{{ $video->working_start_date?->format('Y-m-d') }}" class="form-input" />
+                                                </div>
+                                                <div style="flex: 1;">
+                                                    <label class="text-sm font-bold">Working End</label>
+                                                    <input type="date" name="working_end_date" value="{{ $video->working_end_date?->format('Y-m-d') }}" class="form-input" />
+                                                </div>
                                             </div>
                                             <div>
                                                 <label class="text-sm font-bold">Status</label>

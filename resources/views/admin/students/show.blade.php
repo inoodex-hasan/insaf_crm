@@ -190,6 +190,21 @@
                                 <a href="{{ \Illuminate\Support\Facades\Storage::url($doc['path']) }}" download
                                     class="text-xs text-green-600 hover:underline font-semibold">Download</a>
                             </div>
+                            @if($latestApp)
+                                <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                                    <span class="badge {{ $latestApp->video_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Video Taken: {{ $latestApp->video_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    <span class="badge {{ $latestApp->review_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Review Taken: {{ $latestApp->review_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    @if($latestApp->referrals)
+                                        <span class="badge bg-info/15 text-info">
+                                            Referrals: {{ $latestApp->referrals }}
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
                     @endforeach
@@ -479,6 +494,21 @@
                                     </div>
                                 </div>
                             @endforeach
+                            @if($latestApp)
+                                <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                                    <span class="badge {{ $latestApp->video_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Video Taken: {{ $latestApp->video_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    <span class="badge {{ $latestApp->review_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Review Taken: {{ $latestApp->review_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    @if($latestApp->referrals)
+                                        <span class="badge bg-info/15 text-info">
+                                            Referrals: {{ $latestApp->referrals }}
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
                 @endif
@@ -518,6 +548,21 @@
                                     </div>
                                 </div>
                             @endforeach
+                            @if($latestApp)
+                                <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                                    <span class="badge {{ $latestApp->video_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Video Taken: {{ $latestApp->video_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    <span class="badge {{ $latestApp->review_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Review Taken: {{ $latestApp->review_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    @if($latestApp->referrals)
+                                        <span class="badge bg-info/15 text-info">
+                                            Referrals: {{ $latestApp->referrals }}
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
                 @endif
@@ -561,6 +606,21 @@
                                 }
                             @endphp
                             <span class="badge badge-outline-{{ $vfsColor }} font-semibold text-sm">{{ $vfsLabel }}</span>
+                            @if($latestApp)
+                                <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                                    <span class="badge {{ $latestApp->video_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Video Taken: {{ $latestApp->video_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    <span class="badge {{ $latestApp->review_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Review Taken: {{ $latestApp->review_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    @if($latestApp->referrals)
+                                        <span class="badge bg-info/15 text-info">
+                                            Referrals: {{ $latestApp->referrals }}
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -714,6 +774,21 @@
                         <div>
                             <span class="badge badge-outline-primary capitalize text-base">{{ $student->current_stage
                                 }}</span>
+                            @if($latestApp)
+                                <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                                    <span class="badge {{ $latestApp->video_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Video Taken: {{ $latestApp->video_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    <span class="badge {{ $latestApp->review_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Review Taken: {{ $latestApp->review_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    @if($latestApp->referrals)
+                                        <span class="badge bg-info/15 text-info">
+                                            Referrals: {{ $latestApp->referrals }}
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
                     <div>
@@ -721,6 +796,21 @@
                         <div>
                             <span class="badge badge-outline-primary capitalize text-base">{{ str_replace('_', ' ',
                                 $student->current_status) }}</span>
+                            @if($latestApp)
+                                <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                                    <span class="badge {{ $latestApp->video_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Video Taken: {{ $latestApp->video_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    <span class="badge {{ $latestApp->review_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Review Taken: {{ $latestApp->review_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    @if($latestApp->referrals)
+                                        <span class="badge bg-info/15 text-info">
+                                            Referrals: {{ $latestApp->referrals }}
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
                     <div>
@@ -745,6 +835,21 @@
                                 }
                             @endphp
                             <span class="badge badge-outline-{{ $vfsColor }} font-semibold text-sm">{{ $vfsLabel }}</span>
+                            @if($latestApp)
+                                <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                                    <span class="badge {{ $latestApp->video_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Video Taken: {{ $latestApp->video_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    <span class="badge {{ $latestApp->review_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Review Taken: {{ $latestApp->review_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    @if($latestApp->referrals)
+                                        <span class="badge bg-info/15 text-info">
+                                            Referrals: {{ $latestApp->referrals }}
+                                        </span>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
                     <div>
@@ -756,6 +861,21 @@
                                 </span>
                             @else
                                 <span class="text-xs text-gray-400">No remark assigned</span>
+                            @endif
+                            @if($latestApp)
+                                <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                                    <span class="badge {{ $latestApp->video_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Video Taken: {{ $latestApp->video_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    <span class="badge {{ $latestApp->review_taken ? 'bg-success/15 text-success' : 'bg-secondary/15 text-secondary' }}">
+                                        Review Taken: {{ $latestApp->review_taken ? 'Yes' : 'No' }}
+                                    </span>
+                                    @if($latestApp->referrals)
+                                        <span class="badge bg-info/15 text-info">
+                                            Referrals: {{ $latestApp->referrals }}
+                                        </span>
+                                    @endif
+                                </div>
                             @endif
                         </div>
                     </div>

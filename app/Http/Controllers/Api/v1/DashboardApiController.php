@@ -229,6 +229,9 @@ class DashboardApiController extends BaseApiController
             'pipeline_metrics' => $pipelineMetrics,
             'pipeline_details' => $pipelineDetails,
             'general_stats' => $generalStats,
+            'currencies' => Currency::where('is_active', 1)
+                ->orderBy('code')
+                ->get(['id', 'name', 'code', 'symbol', 'exchange_rate', 'is_default']),
             'filter_options' => [
                 'countries' => $pipelineCountries,
                 'intakes' => $pipelineIntakes,

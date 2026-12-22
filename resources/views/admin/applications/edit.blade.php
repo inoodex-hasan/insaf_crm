@@ -103,10 +103,16 @@
 
                     <div class="form-group">
                         <label for="status">Application Status</label>
+                        @php
+                            $canComplete = $application->visa_status === 'approved' && in_array($application->final_status, ['completed', 'flight_done']);
+                        @endphp
                         <select name="status" id="status"
+                            onchange="document.getElementById('completion_fields_group').style.display = this.value === 'successfully_completed' ? 'block' : 'none'"
                             class="form-select {{ !($canEdit || $canEditStatus || $canAccessPaymentTracking) ? 'bg-gray-100 dark:bg-black/20' : '' }}" {{ !($canEdit || $canEditStatus || $canAccessPaymentTracking) ? 'disabled' : '' }} required>
-                            @foreach (['pending', 'need_revision','ready_for_apply', 'applied', 'under_review', 'offer_issued', 'conditional_offer', 'unconditional_offer', 'rejected', 'withdrawn', 'visa_processing', 'enrolled'] as $status)
-                                <option value="{{ $status }}" {{ old('status', $application->status) == $status ? 'selected' : '' }}>
+                            @foreach (['pending', 'need_revision','ready_for_apply', 'applied', 'under_review', 'offer_issued', 'conditional_offer', 'unconditional_offer', 'rejected', 'withdrawn', 'visa_processing', 'enrolled', 'successfully_completed'] as $status)
+                                <option value="{{ $status }}"
+                                    {{ old('status', $application->status) == $status ? 'selected' : '' }}
+                                    {{ $status === 'successfully_completed' && !$canComplete ? 'disabled' : '' }}>
                                     {{ $status === 'need_revision' ? 'Need Revision (Doc Correction)' : ucfirst(str_replace('_', ' ', $status)) }}
                                 </option>
                             @endforeach
@@ -114,6 +120,23 @@
                         @error('status')
                             <span class="text-danger text-sm">{{ $message }}</span>
                         @enderror
+                    </div>
+
+                    <div id="completion_fields_group" class="form-group md:col-span-2 rounded border border-[#e0e6ed] p-4 dark:border-[#1b2e4b]" style="display: {{ old('status', $application->status) === 'successfully_completed' ? 'block' : 'none' }};">
+                        <div style="display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px;">
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" name="video_taken" value="1" class="form-checkbox" {{ old('video_taken', $application->video_taken) ? 'checked' : '' }}>
+                                <span class="text-sm font-semibold">Video Taken</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" name="review_taken" value="1" class="form-checkbox" {{ old('review_taken', $application->review_taken) ? 'checked' : '' }}>
+                                <span class="text-sm font-semibold">Review Taken</span>
+                            </label>
+                        </div>
+                        <div>
+                            <label for="referrals" class="text-sm font-semibold">Referrals (Note)</label>
+                            <textarea name="referrals" id="referrals" rows="2" class="form-input mt-1" placeholder="Referral details...">{{ old('referrals', $application->referrals) }}</textarea>
+                        </div>
                     </div>
 
                     <div class="form-group md:col-span-2">

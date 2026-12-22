@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Lead;
 use App\Models\MarketingCampaign;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
@@ -13,7 +15,9 @@ class MarketingCampaignController extends Controller
 
     public function index(Request $request)
     {
-        $query = MarketingCampaign::with('creator')->latest();
+        $query = MarketingCampaign::with('creator')
+            ->orderByRaw('start_date IS NULL, start_date DESC')
+            ->latest();
 
         if ($search = $request->get('search')) {
             $query->where('name', 'like', "%{$search}%");
@@ -23,11 +27,33 @@ class MarketingCampaignController extends Controller
             $query->where('boosting_status', $status);
         }
 
+        if ($teamName = $request->get('team_name')) {
+            $query->where('team_name', 'like', "%{$teamName}%");
+        }
+
         $campaigns = $query->paginate(15)->withQueryString();
         $totalCount = MarketingCampaign::count();
         $boostingOnCount = MarketingCampaign::where('boosting_status', 'on')->count();
 
-        return view('admin.marketing.campaigns.index', compact('campaigns', 'totalCount', 'boostingOnCount'));
+        $perDayCount = Lead::whereDate('created_at', Carbon::today())->count();
+        $yesterdayCount = Lead::whereDate('created_at', Carbon::yesterday())->count();
+        $wholeCampaignQuery = MarketingCampaign::whereDate('start_date', '>', Carbon::today());
+        if ($request->filled('from_date')) {
+            $wholeCampaignQuery->whereDate('start_date', '>=', $request->get('from_date'));
+        }
+        if ($request->filled('to_date')) {
+            $wholeCampaignQuery->whereDate('start_date', '<=', $request->get('to_date'));
+        }
+        $wholeCampaignCount = $wholeCampaignQuery->count();
+
+        return view('admin.marketing.campaigns.index', compact(
+            'campaigns',
+            'totalCount',
+            'boostingOnCount',
+            'perDayCount',
+            'yesterdayCount',
+            'wholeCampaignCount'
+        ));
     }
 
     public function create()
@@ -39,6 +65,7 @@ class MarketingCampaignController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'team_name' => 'nullable|string|max:255',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'boosting_status' => ['required', Rule::in(['on', 'off'])],
@@ -69,6 +96,7 @@ class MarketingCampaignController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
+            'team_name' => 'nullable|string|max:255',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'boosting_status' => ['required', Rule::in(['on', 'off'])],

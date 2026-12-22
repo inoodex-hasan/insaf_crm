@@ -49,8 +49,22 @@ class LeadController extends Controller
             $query->where('created_by', $request->collected_by);
         }
 
-        // Date Range Filter (Created Date or Follow-up Date)
-        $dateType = in_array($request->input('date_type'), ['created_at', 'next_follow_up_at'])
+        // Filter by consultant or creator (used by Daily Operations Dashboard).
+        if ($request->filled('consultant_id')) {
+            $consultantId = $request->consultant_id;
+            $query->where(function ($q) use ($consultantId) {
+                $q->where('consultant_id', $consultantId)
+                    ->orWhere('created_by', $consultantId);
+            });
+        }
+
+        // Filter to leads that have a follow-up date set
+        if ($request->boolean('has_follow_up')) {
+            $query->whereNotNull('next_follow_up_at');
+        }
+
+        // Date Range Filter (Created Date, Follow-up Date, or Last Contacted Date)
+        $dateType = in_array($request->input('date_type'), ['created_at', 'next_follow_up_at', 'last_contacted_at'])
             ? $request->input('date_type')
             : 'created_at';
 
@@ -213,6 +227,7 @@ class LeadController extends Controller
             'preferred_course' => 'nullable|string|exists:courses,id',
             'source' => 'nullable|string|max:255',
             'status' => 'nullable|string',
+            'office_visit_date' => 'nullable|date',
             'priority' => 'nullable|in:low,medium,high',
             'next_follow_up_at' => 'nullable|date',
             'notes' => 'nullable|string',
@@ -312,6 +327,10 @@ class LeadController extends Controller
         } else {
             $validated['status'] = $validated['status'] ?? $lead->status;
             $validated['priority'] = $validated['priority'] ?? $lead->priority ?? 'low';
+        }
+
+        if ($validated['status'] === 'contacted' && (!$lead || $lead->status !== 'contacted' || !$lead->last_contacted_at)) {
+            $validated['last_contacted_at'] = now();
         }
 
         if (Schema::hasColumn('leads', 'follow_up_history')) {

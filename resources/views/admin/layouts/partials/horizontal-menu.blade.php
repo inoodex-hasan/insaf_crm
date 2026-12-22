@@ -322,6 +322,7 @@
                 <ul class="sub-menu">
                     @can('*digital_marketing')
                         <li><a href="{{ route('admin.marketing.campaigns.index') }}">Campaigns</a></li>
+                        <li><a href="{{ route('admin.marketing.budget-requests.index') }}">Budget Requests</a></li>
                         <li><a href="{{ route('admin.marketing.videos.index') }}">Videos</a></li>
                         <li><a href="{{ route('admin.marketing.posters.index') }}">Posters</a></li>
                     @endcan

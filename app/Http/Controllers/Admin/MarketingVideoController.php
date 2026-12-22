@@ -32,6 +32,10 @@ class MarketingVideoController extends Controller
     {
         $validated = $request->validate([
             'video_name' => 'required|string|max:255',
+            'editor_name' => 'nullable|string|max:255',
+            'upload_date' => 'nullable|date',
+            'working_start_date' => 'nullable|date',
+            'working_end_date' => 'nullable|date|after_or_equal:working_start_date',
             'status' => ['required', Rule::in(['pending', 'not_edited', 'editing', 'ready', 'uploaded'])],
         ]);
 
@@ -51,6 +55,10 @@ class MarketingVideoController extends Controller
     {
         $validated = $request->validate([
             'video_name' => 'required|string|max:255',
+            'editor_name' => 'nullable|string|max:255',
+            'upload_date' => 'nullable|date',
+            'working_start_date' => 'nullable|date',
+            'working_end_date' => 'nullable|date|after_or_equal:working_start_date',
             'status' => ['required', Rule::in(['pending', 'not_edited', 'editing', 'ready', 'uploaded'])],
         ]);
 

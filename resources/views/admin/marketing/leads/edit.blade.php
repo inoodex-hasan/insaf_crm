@@ -140,6 +140,8 @@
                         </option>
                         <option value="Walk-in" {{ old('source', $lead->source) == 'Walk-in' ? 'selected' : '' }}>Walk-in
                         </option>
+                        <option value="Number Collected" {{ old('source', $lead->source) == 'Number Collected' ? 'selected' : '' }}>Number Collected
+                        </option>
                     </select>
                     @error('source') <span class="text-danger text-sm">{{ $message }}</span> @enderror
                 </div>
@@ -193,6 +195,26 @@
                         <option value="high" {{ old('priority', $lead->priority ?? 'low') == 'high' ? 'selected' : '' }}>High</option>
                     </select>
                     @error('priority') <span class="text-danger text-sm">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select name="status" id="status" class="form-select" onchange="document.getElementById('office_visit_date_group').style.display = this.value === 'office_visit' ? '' : 'none'">
+                        <option value="pending" {{ old('status', $lead->status ?? 'pending') == 'pending' ? 'selected' : '' }}>Pending</option>
+                        <option value="contacted" {{ old('status', $lead->status ?? 'pending') == 'contacted' ? 'selected' : '' }}>Contacted</option>
+                        <option value="office_visit" {{ old('status', $lead->status ?? 'pending') == 'office_visit' ? 'selected' : '' }}>Office Visit</option>
+                        <option value="office_visited" {{ old('status', $lead->status ?? 'pending') == 'office_visited' ? 'selected' : '' }}>Office Visited</option>
+                        <option value="converted" {{ old('status', $lead->status ?? 'pending') == 'converted' ? 'selected' : '' }}>Converted</option>
+                        <option value="lost" {{ old('status', $lead->status ?? 'pending') == 'lost' ? 'selected' : '' }}>Lost</option>
+                    </select>
+                    @error('status') <span class="text-danger text-sm">{{ $message }}</span> @enderror
+                </div>
+
+                <div class="form-group" id="office_visit_date_group" style="{{ old('status', $lead->status) == 'office_visit' ? '' : 'display:none;' }}">
+                    <label for="office_visit_date">Office Visit Date</label>
+                    <input type="date" name="office_visit_date" id="office_visit_date" class="form-input"
+                        value="{{ old('office_visit_date', optional($lead->office_visit_date)->format('Y-m-d')) }}" />
+                    @error('office_visit_date') <span class="text-danger text-sm">{{ $message }}</span> @enderror
                 </div>
 
                 <div class="form-group">

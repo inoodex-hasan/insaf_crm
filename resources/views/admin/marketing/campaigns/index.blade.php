@@ -32,6 +32,15 @@
                 <span class="badge bg-success/10 text-success border border-success/20 px-3 py-1.5 rounded-lg text-xs font-semibold">
                     Boosting ON: {{ $boostingOnCount ?? 0 }}
                 </span>
+                <span class="badge bg-info/10 text-info border border-info/20 px-3 py-1.5 rounded-lg text-xs font-semibold">
+                    Per Day: {{ $perDayCount ?? 0 }}
+                </span>
+                <span class="badge bg-warning/10 text-warning border border-warning/20 px-3 py-1.5 rounded-lg text-xs font-semibold">
+                    Yesterday: {{ $yesterdayCount ?? 0 }}
+                </span>
+                <span class="badge bg-secondary/10 text-secondary border border-secondary/20 px-3 py-1.5 rounded-lg text-xs font-semibold">
+                    Upcoming: {{ $wholeCampaignCount ?? 0 }}
+                </span>
             </div>
 
             <form action="{{ route('admin.marketing.campaigns.index') }}" method="GET" style="display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap;">
@@ -86,6 +95,14 @@
                                 </td>
                                 <td>
                                     <span class="text-sm">{{ $campaign->start_date?->format('M d, Y') ?? '-' }}</span>
+                                    @if($campaign->start_date && $campaign->start_date->isFuture())
+                                        @php $daysLeft = (int) now()->startOfDay()->diffInDays($campaign->start_date->startOfDay()); @endphp
+                                        <div class="mt-1">
+                                            <span class="badge bg-warning/15 text-warning text-[11px] font-semibold">
+                                                Starts in {{ $daysLeft }} {{ $daysLeft === 1 ? 'day' : 'days' }}
+                                            </span>
+                                        </div>
+                                    @endif
                                 </td>
                                 <td>
                                     <span class="text-sm {{ $campaign->end_date && $campaign->end_date < now() ? 'text-danger' : '' }}">
@@ -212,7 +229,7 @@
                     {{-- Body --}}
                     <form :action="actionUrl" method="POST">
                         @csrf
-                        <input type="hidden" name="_method" x-show="isEdit" value="PUT">
+                        <input type="hidden" name="_method" :disabled="!isEdit" value="PUT">
 
                         <div class="p-5 space-y-4">
 

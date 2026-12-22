@@ -40,16 +40,12 @@ class UserDashboardService
               ->orWhere('created_by', $userId);
         });
 
-        // Applications belonging to assigned students OR created by user
-        $userApplicationsQuery = Application::query()->where(function (Builder $q) use ($userId) {
-            $q->where('created_by', $userId)
-              ->orWhereHas('student', function (Builder $sq) use ($userId) {
-                  $sq->where('assigned_consultant_id', $userId)
-                    ->orWhere('assigned_marketing_id', $userId)
-                    ->orWhere('assigned_application_id', $userId)
-                    ->orWhere('created_by', $userId);
-              });
-        });
+        // Applications created by this user for students also created by this user
+        $userApplicationsQuery = Application::query()
+            ->where('created_by', $userId)
+            ->whereHas('student', function (Builder $sq) use ($userId) {
+                $sq->where('created_by', $userId);
+            });
 
         // ----------------------------------------------------
         // 2. Compute 10 Core Cards
@@ -60,8 +56,9 @@ class UserDashboardService
             ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
             ->count();
 
-        // Card 2: Calls Logged (leads with contact timestamp in timeframe OR student call activities)
+        // Card 2: Calls Logged (contacted leads in timeframe OR student call activities)
         $leadCallsCount = (clone $userLeadsQuery)
+            ->where('status', 'contacted')
             ->when($startDate && $endDate, fn ($q) => $q->whereBetween('last_contacted_at', [$startDate, $endDate]))
             ->count();
         $studentCallsCount = StudentActivity::where('user_id', $userId)
@@ -70,25 +67,18 @@ class UserDashboardService
             ->count();
         $totalCallsCount = $leadCallsCount + $studentCallsCount;
 
-        // Card 3: Numbers Collected (leads or students with valid phone acquired in timeframe)
-        $numbersFromLeads = (clone $userLeadsQuery)
-            ->whereNotNull('phone')
-            ->where('phone', '!=', '')
+        // Card 3: Numbers Collected (leads with source 'Number Collected' in timeframe)
+        $totalNumbersCollected = (clone $userLeadsQuery)
+            ->where('source', 'Number Collected')
             ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
             ->count();
-        $numbersFromStudents = (clone $userStudentsQuery)
-            ->whereNotNull('phone')
-            ->where('phone', '!=', '')
-            ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
-            ->count();
-        $totalNumbersCollected = $numbersFromLeads + $numbersFromStudents;
 
         // Card 4: Follow-ups Due (scheduled for today or overdue)
         $followUpsDueCount = (clone $userLeadsQuery)
             ->whereNotNull('next_follow_up_at')
             ->where('status', '!=', 'rejected')
             ->when($timeframe === 'today', function ($q) {
-                $q->whereDate('next_follow_up_at', '<=', now()->toDateString());
+                $q->whereDate('next_follow_up_at', '>=', now()->toDateString());
             }, function ($q) use ($startDate, $endDate) {
                 if ($startDate && $endDate) {
                     $q->whereBetween('next_follow_up_at', [$startDate, $endDate]);
@@ -96,9 +86,9 @@ class UserDashboardService
             })
             ->count();
 
-        // Card 5: Appointments Scheduled (Walk-in source or meeting activity)
+        // Card 5: Appointments Scheduled (Office Visit status or meeting activity)
         $appointmentsCount = (clone $userLeadsQuery)
-            ->where('source', 'Walk-in')
+            ->where('status', 'office_visit')
             ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
             ->count();
         $meetingActivitiesCount = StudentActivity::where('user_id', $userId)
@@ -106,6 +96,12 @@ class UserDashboardService
             ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
             ->count();
         $totalAppointments = $appointmentsCount + $meetingActivitiesCount;
+
+        // Card: Office Visit (leads with status 'office_visited' in timeframe)
+        $officeVisitedCount = (clone $userLeadsQuery)
+            ->where('status', 'office_visited')
+            ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
+            ->count();
 
         // Card 6: OL Pending (Offer Letter Pending)
         $olPendingCount = (clone $userApplicationsQuery)
@@ -121,30 +117,16 @@ class UserDashboardService
             })
             ->count();
 
-        // Card 7: Final Files / Submissions (VFS scheduled, embassy submission, or visa file submitted)
-        $finalFilesCount = (clone $userApplicationsQuery)
-            ->where(function (Builder $q) {
-                $q->where('file_submission', true)
-                  ->orWhere('vfs_appointment', true)
-                  ->orWhereHas('student', function ($sq) {
-                      $sq->where('remarks', 'like', '%Embassy Submission%')
-                         ->orWhere('remarks', 'like', '%Submission Pending%')
-                         ->orWhere('remarks', 'like', '%Visa Apply%');
-                  });
-            })
+        // Card 7: Final Files (Leads converted to students)
+        $finalFilesCount = (clone $userLeadsQuery)
+            ->where('status', 'converted')
+            ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
             ->count();
 
-        // Card 8: Successfully Completed (Visa approved or Flight Done)
+        // Card 8: Successfully Completed (Application status 'successfully_completed')
         $successfullyCompletedCount = (clone $userApplicationsQuery)
-            ->where(function (Builder $q) {
-                $q->whereIn('visa_status', ['approved', 'visa_approved'])
-                  ->orWhereIn('final_status', ['approved', 'visa_approved'])
-                  ->orWhereHas('student', function ($sq) {
-                      $sq->where('remarks', 'like', '%Visa Approval%')
-                         ->orWhere('remarks', 'like', '%Visa Approved%')
-                         ->orWhere('remarks', 'like', '%Flight Done%');
-                  });
-            })
+            ->where('status', 'successfully_completed')
+            ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
             ->count();
 
         // Card 9: Payments Collected by this user
@@ -153,8 +135,12 @@ class UserDashboardService
         $paymentsCount = (clone $paymentsQuery)->count();
         $paymentsTotalAmount = (clone $paymentsQuery)->where('payment_status', 'completed')->sum('amount');
 
-        // Card 10: Active Assigned Students Portfolio
-        $activeStudentsCount = (clone $userStudentsQuery)->count();
+        // Card 10: Active Assigned Students Portfolio (excluding successfully_completed & withdrawn applications)
+        $activeStudentsCount = (clone $userStudentsQuery)
+            ->whereDoesntHave('applications', function (Builder $q) {
+                $q->whereIn('status', ['successfully_completed', 'withdrawn']);
+            })
+            ->count();
 
         // ----------------------------------------------------
         // 3. Action Queues (Urgent follow-ups & Recent Activities)
@@ -193,7 +179,12 @@ class UserDashboardService
                     'subtitle' => 'Created in period',
                     'icon' => 'user-plus',
                     'color' => 'primary',
-                    'route' => route('admin.marketing.leads.index', ['consultant_id' => $userId]),
+                    'route' => route('admin.marketing.leads.index', array_filter([
+                        'consultant_id' => $userId,
+                        'date_type' => 'created_at',
+                        'from_date' => $startDate?->toDateString(),
+                        'to_date' => $endDate?->toDateString(),
+                    ])),
                 ],
                 'new_calls' => [
                     'title' => 'Calls Logged',
@@ -201,7 +192,13 @@ class UserDashboardService
                     'subtitle' => 'Call contacts recorded',
                     'icon' => 'phone-call',
                     'color' => 'info',
-                    'route' => route('admin.marketing.leads.index'),
+                    'route' => route('admin.marketing.leads.index', array_filter([
+                        'consultant_id' => $userId,
+                        'status' => 'contacted',
+                        'date_type' => 'last_contacted_at',
+                        'from_date' => $startDate?->toDateString(),
+                        'to_date' => $endDate?->toDateString(),
+                    ])),
                 ],
                 'numbers_collected' => [
                     'title' => 'Numbers Collected',
@@ -209,7 +206,13 @@ class UserDashboardService
                     'subtitle' => 'Valid contacts acquired',
                     'icon' => 'address-book',
                     'color' => 'success',
-                    'route' => route('admin.marketing.leads.index'),
+                    'route' => route('admin.marketing.leads.index', array_filter([
+                        'consultant_id' => $userId,
+                        'source' => 'Number Collected',
+                        'date_type' => 'created_at',
+                        'from_date' => $startDate?->toDateString(),
+                        'to_date' => $endDate?->toDateString(),
+                    ])),
                 ],
                 'follow_ups' => [
                     'title' => 'Follow-ups Due',
@@ -217,15 +220,40 @@ class UserDashboardService
                     'subtitle' => 'Scheduled / Overdue',
                     'icon' => 'calendar-clock',
                     'color' => 'warning',
-                    'route' => route('admin.marketing.leads.index', ['status' => 'pending']),
+                    'route' => route('admin.marketing.leads.index', [
+                        'consultant_id' => $userId,
+                        'has_follow_up' => 1,
+                        'date_type' => 'next_follow_up_at',
+                        'from_date' => now()->toDateString(),
+                    ]),
+                ],
+                'office_visit' => [
+                    'title' => 'Office Visit',
+                    'count' => $officeVisitedCount,
+                    'subtitle' => 'Office visited leads',
+                    'icon' => 'building',
+                    'color' => 'success',
+                    'route' => route('admin.marketing.leads.index', array_filter([
+                        'consultant_id' => $userId,
+                        'status' => 'office_visited',
+                        'date_type' => 'created_at',
+                        'from_date' => $startDate?->toDateString(),
+                        'to_date' => $endDate?->toDateString(),
+                    ])),
                 ],
                 'appointments' => [
                     'title' => 'Appointments',
                     'count' => $totalAppointments,
-                    'subtitle' => 'Walk-ins & meetings',
+                    'subtitle' => 'Office visits & meetings',
                     'icon' => 'calendar-check',
                     'color' => 'secondary',
-                    'route' => route('admin.marketing.leads.index', ['source' => 'Walk-in']),
+                    'route' => route('admin.marketing.leads.index', array_filter([
+                        'consultant_id' => $userId,
+                        'status' => 'office_visit',
+                        'date_type' => 'created_at',
+                        'from_date' => $startDate?->toDateString(),
+                        'to_date' => $endDate?->toDateString(),
+                    ])),
                 ],
                 'ol_pending' => [
                     'title' => 'Pending Processing',
@@ -233,42 +261,48 @@ class UserDashboardService
                     'subtitle' => 'Pending application stages',
                     'icon' => 'file-clock',
                     'color' => 'amber',
-                    'route' => route('admin.applications.index', ['status' => 'pending']),
+                    'route' => route('admin.applications.index', ['status' => 'pending', 'created_by' => $userId]),
                     'breakdown' => [
                         [
                             'label' => 'Pending Visa Result',
                             'count' => (clone $userApplicationsQuery)->where('visa_status', 'pending')->count(),
-                            'route' => route('admin.applications.index', ['visa_status' => 'pending']),
+                            'route' => route('admin.applications.index', ['visa_status' => 'pending', 'created_by' => $userId]),
                         ],
                         [
                             'label' => 'Pending Embassy Submission',
                             'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('file_submission', false)->orWhereNull('file_submission'))->count(),
-                            'route' => route('admin.applications.index'),
+                            'route' => route('admin.applications.index', ['created_by' => $userId]),
                         ],
                         [
                             'label' => 'Pending Slot',
                             'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('vfs_appointment', false)->orWhereNull('vfs_appointment'))->count(),
-                            'route' => route('admin.applications.index'),
+                            'route' => route('admin.applications.index', ['created_by' => $userId]),
                         ],
                         [
                             'label' => 'Pending OL',
                             'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('offer_letter_received', false)->orWhereNull('offer_letter_received'))->count(),
-                            'route' => route('admin.applications.index', ['offer_letter' => '0']),
+                            'route' => route('admin.applications.index', ['offer_letter' => '0', 'created_by' => $userId]),
                         ],
                         [
                             'label' => 'Pending Application',
                             'count' => (clone $userApplicationsQuery)->where('status', 'pending')->count(),
-                            'route' => route('admin.applications.index', ['status' => 'pending']),
+                            'route' => route('admin.applications.index', ['status' => 'pending', 'created_by' => $userId]),
                         ],
                     ],
                 ],
                 'final_files' => [
                     'title' => 'Final Files',
                     'count' => $finalFilesCount,
-                    'subtitle' => 'VFS & Embassy ready',
+                    'subtitle' => 'Converted from leads',
                     'icon' => 'folder-check',
                     'color' => 'purple',
-                    'route' => route('admin.applications.index'),
+                    'route' => route('admin.marketing.leads.index', array_filter([
+                        'consultant_id' => $userId,
+                        'status' => 'converted',
+                        'date_type' => 'created_at',
+                        'from_date' => $startDate?->toDateString(),
+                        'to_date' => $endDate?->toDateString(),
+                    ])),
                 ],
                 'completed' => [
                     'title' => 'Successfully Completed',
@@ -276,7 +310,7 @@ class UserDashboardService
                     'subtitle' => 'Visas approved / flights',
                     'icon' => 'trophy',
                     'color' => 'emerald',
-                    'route' => route('admin.applications.index', ['status' => 'approved']),
+                    'route' => route('admin.applications.index', ['status' => 'successfully_completed']),
                 ],
                 'payments' => [
                     'title' => 'Payments Collected',
@@ -292,7 +326,10 @@ class UserDashboardService
                     'subtitle' => 'In my active portfolio',
                     'icon' => 'users-group',
                     'color' => 'blue',
-                    'route' => route('admin.students.index'),
+                    'route' => route('admin.students.index', [
+                        'active_only' => 1,
+                        'user_id' => $userId,
+                    ]),
                 ],
             ],
             'queues' => [
@@ -311,7 +348,7 @@ class UserDashboardService
         return match ($timeframe) {
             'today' => [now()->startOfDay(), now()->endOfDay()],
             'yesterday' => [now()->subDay()->startOfDay(), now()->subDay()->endOfDay()],
-            'this_week' => [now()->startOfWeek(), now()->endOfWeek()],
+            'this_week' => [now()->subDays(6)->startOfDay(), now()->endOfDay()],
             'this_month' => [now()->startOfMonth(), now()->endOfMonth()],
             'all_time' => [null, null],
             'custom' => [
