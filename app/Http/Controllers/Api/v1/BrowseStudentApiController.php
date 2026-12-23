@@ -98,11 +98,42 @@ class BrowseStudentApiController extends BaseApiController
 
         $allStudents = $studentQuery->latest('id')->get();
 
+        $palette = ['#2563eb', '#06b6d4', '#14b8a6', '#84cc16', '#eab308', '#f97316', '#ef4444', '#ec4899', '#8b5cf6', '#6366f1', '#10b981', '#0ea5e9'];
+        $configuredQuery = \App\Models\ApplicationSettingItem::active()
+            ->ofType('status')
+            ->ordered();
+        if ($countryId) {
+            $configuredQuery->forCountry((int) $countryId);
+        }
+        $configuredStatuses = $configuredQuery->get()->unique('code')->values();
+
+        $statusMeta = [];
+        $colorIdx = 0;
+        foreach ($configuredStatuses as $item) {
+            $code = (string) $item->code;
+            $statusMeta[$code] = [
+                'label' => (string) $item->name,
+                'color' => $palette[$colorIdx % count($palette)],
+            ];
+            $colorIdx++;
+        }
+
         $statusCounts = [];
-        $mappedStudents = $allStudents->map(function ($student) use (&$statusCounts) {
+        $mappedStudents = $allStudents->map(function ($student) use (&$statusCounts, &$statusMeta, $palette, &$colorIdx) {
             $latestApp = $student->applications->first();
-            $derivedStatus = $latestApp ? $latestApp->derived_tracking_status : 'No status';
-            $statusCounts[$derivedStatus] = ($statusCounts[$derivedStatus] ?? 0) + 1;
+            $code = ($latestApp && !empty($latestApp->status)) ? (string) $latestApp->status : '__none__';
+            $statusCounts[$code] = ($statusCounts[$code] ?? 0) + 1;
+
+            if ($code !== '__none__' && !isset($statusMeta[$code])) {
+                $statusMeta[$code] = [
+                    'label' => ucwords(str_replace('_', ' ', $code)),
+                    'color' => $palette[$colorIdx % count($palette)],
+                ];
+                $colorIdx++;
+            }
+
+            $label = $code === '__none__' ? 'No status' : ($statusMeta[$code]['label'] ?? ucwords(str_replace('_', ' ', $code)));
+            $color = $code === '__none__' ? '#6b7280' : ($statusMeta[$code]['color'] ?? '#6b7280');
 
             return [
                 'id' => $student->id,
@@ -110,24 +141,31 @@ class BrowseStudentApiController extends BaseApiController
                 'passport_number' => $student->passport_number,
                 'phone' => $student->phone,
                 'country' => $student->country?->name,
-                'university' => $latestApp?->university?->name,
+                'university' => $latestApp?->university?->name ?? $student->university?->name,
                 'partner_agency' => $student->partnerCommissions->first()?->partnerAgency?->name,
-                'status' => $derivedStatus,
-                'status_color' => self::STATUS_COLORS[$derivedStatus] ?? '#6b7280',
+                'status_code' => $code,
+                'status' => $label,
+                'status_color' => $color,
             ];
         });
 
         if ($statusFilter !== null && $statusFilter !== '') {
-            $targetStatus = $statusFilter === '__none__' ? 'No status' : $statusFilter;
-            $mappedStudents = $mappedStudents->where('status', $targetStatus)->values();
+            $mappedStudents = $mappedStudents->filter(function ($row) use ($statusFilter) {
+                return $row['status_code'] === $statusFilter || $row['status'] === $statusFilter;
+            })->values();
         }
 
-        $statuses = collect(self::STATUS_COLORS)->map(fn ($color, $label) => [
-            'key' => $label === 'No status' ? '__none__' : $label,
-            'label' => $label,
-            'color' => $color,
-            'count' => (int) ($statusCounts[$label] ?? 0),
-        ])->values();
+        $statuses = collect($statusMeta)->map(fn ($meta, $code) => [
+            'key' => (string) $code,
+            'label' => $meta['label'],
+            'color' => $meta['color'],
+            'count' => (int) ($statusCounts[$code] ?? 0),
+        ])->values()->push([
+            'key' => '__none__',
+            'label' => 'No status',
+            'color' => '#6b7280',
+            'count' => (int) ($statusCounts['__none__'] ?? 0),
+        ]);
 
         $filteredStudents = $mappedStudents->values();
 

@@ -59,9 +59,34 @@ class StudentApiController extends BaseApiController
             $query->where('remarks', $remarks);
         }
 
+        // Stage & Status filters
+        if ($stage = $request->get('stage')) {
+            $query->where('current_stage', $stage);
+        }
+        if ($status = $request->get('status')) {
+            $query->where('current_status', $status);
+        }
+
         // Collected / Created By filter
         if ($collectedBy = $request->get('collected_by', $request->get('created_by'))) {
             $query->where('created_by', $collectedBy);
+        }
+
+        // Active students only (excludes successfully_completed & withdrawn applications)
+        if ($request->boolean('active_only')) {
+            $query->whereDoesntHave('applications', function ($q) {
+                $q->whereIn('status', ['successfully_completed', 'withdrawn']);
+            });
+        }
+
+        // Filter by user (creator or any assigned staff role)
+        if ($filterUserId = $request->get('user_id')) {
+            $query->where(function ($q) use ($filterUserId) {
+                $q->where('assigned_consultant_id', $filterUserId)
+                    ->orWhere('assigned_marketing_id', $filterUserId)
+                    ->orWhere('assigned_application_id', $filterUserId)
+                    ->orWhere('created_by', $filterUserId);
+            });
         }
 
         // Payment status filter

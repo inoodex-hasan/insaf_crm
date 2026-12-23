@@ -52,6 +52,7 @@ class BrowseStudentController extends Controller
         if ($viewMode === 'students' || $universityId || $partnerAgencyId || $statusFilter !== null && $statusFilter !== '') {
             $query = Student::with([
                 'country',
+                'university',
                 'applications.university',
                 'partnerCommissions.partnerAgency',
             ])->where('country_id', $selectedCountry->id);
@@ -66,7 +67,10 @@ class BrowseStudentController extends Controller
             }
 
             if ($universityId) {
-                $query->whereHas('applications', fn ($q) => $q->where('university_id', $universityId));
+                $query->where(function ($q) use ($universityId) {
+                    $q->where('university_id', $universityId)
+                      ->orWhereHas('applications', fn ($aq) => $aq->where('university_id', $universityId));
+                });
             }
 
             if ($partnerAgencyId) {
@@ -158,38 +162,63 @@ class BrowseStudentController extends Controller
         $maxMediaCount = max(1, (int) ($mediaList->max('students_count') ?? 1));
 
         $statusCounts = [];
-        Student::with(['applications' => fn ($q) => $q->latest('id')])
+        $countryStudents = Student::with(['applications' => fn ($q) => $q->latest('id')])
             ->where('country_id', $selectedCountry->id)
+            ->get();
+
+        $countryStudents->each(function ($student) use (&$statusCounts) {
+            $app = $student->applications->first();
+            $code = ($app && !empty($app->status)) ? (string) $app->status : '__none__';
+            $statusCounts[$code] = ($statusCounts[$code] ?? 0) + 1;
+        });
+
+        $palette = ['#2563eb', '#06b6d4', '#14b8a6', '#84cc16', '#eab308', '#f97316', '#ef4444', '#ec4899', '#8b5cf6', '#6366f1', '#10b981', '#0ea5e9'];
+        $configuredStatuses = \App\Models\ApplicationSettingItem::active()
+            ->ofType('status')
+            ->forCountry($selectedCountry->id)
+            ->ordered()
             ->get()
-            ->each(function ($student) use (&$statusCounts) {
-                $app = $student->applications->first();
-                $key = $app ? $app->derived_tracking_status : 'No status';
-                $statusCounts[$key] = ($statusCounts[$key] ?? 0) + 1;
-            });
+            ->unique('code')
+            ->values();
 
-        $statusColors = [
-            'EMGS Pending' => '#84cc16',
-            'EMGS Paid' => '#86efac',
-            'EMGS Running' => '#06b6d4',
-            'VAL Done' => '#3b82f6',
-            'Visa Done - Payment Pending' => '#8b5cf6',
-            'Payment Done - Flight Pending' => '#ec4899',
-            'Payment Done - Flight Done' => '#ef4444',
-            'Need Revision (Doc Correction)' => '#f97316',
-            'OL Pending' => '#eab308',
-            'After Agreement' => '#14b8a6',
-            'Withdraw' => '#9ca3af',
-            'No status' => '#6b7280',
-        ];
+        $statusList = collect();
+        $seenCodes = [];
+        $colorIdx = 0;
 
-        $statusList = collect($statusColors)->map(function ($color, $key) use ($statusCounts) {
-            return [
-                'key' => $key === 'No status' ? '__none__' : (string) $key,
-                'label' => (string) $key,
-                'color' => $color,
-                'count' => (int) ($statusCounts[$key] ?? 0),
-            ];
-        })->values();
+        foreach ($configuredStatuses as $item) {
+            $code = (string) $item->code;
+            $seenCodes[$code] = true;
+            $statusList->push([
+                'key' => $code,
+                'label' => (string) $item->name,
+                'color' => $palette[$colorIdx % count($palette)],
+                'count' => (int) ($statusCounts[$code] ?? 0),
+            ]);
+            $colorIdx++;
+        }
+
+        // Include any unmatched status values currently used on applications in this country
+        foreach ($statusCounts as $code => $count) {
+            if ($code === '__none__' || isset($seenCodes[$code])) {
+                continue;
+            }
+            $statusList->push([
+                'key' => (string) $code,
+                'label' => ucwords(str_replace('_', ' ', (string) $code)),
+                'color' => $palette[$colorIdx % count($palette)],
+                'count' => (int) $count,
+            ]);
+            $colorIdx++;
+        }
+
+        // Always append No status at the end
+        $statusList->push([
+            'key' => '__none__',
+            'label' => 'No status',
+            'color' => '#6b7280',
+            'count' => (int) ($statusCounts['__none__'] ?? 0),
+        ]);
+
         $maxStatusCount = max(1, (int) ($statusList->max('count') ?? 1));
 
         return view('admin.browse-students.index', [

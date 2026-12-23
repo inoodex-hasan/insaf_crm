@@ -328,8 +328,10 @@
                 @php
                     $initials = strtoupper(substr($student->first_name ?? '', 0, 1) . substr($student->last_name ?? '', 0, 1));
                     $latestApp = $student->applications->first();
-                    $uniName = $latestApp?->university?->name ?? 'No university';
-                    $derivedStatus = $latestApp ? $latestApp->derived_tracking_status : 'No status';
+                    $uniName = $latestApp?->university?->name ?? $student->university?->name ?? 'No university';
+                    $derivedStatus = $latestApp && !empty($latestApp->status)
+                        ? ucwords(str_replace('_', ' ', (string) $latestApp->status))
+                        : 'No status';
                     $badgeColor = $browseStatusColors[$derivedStatus] ?? '#6b7280';
                     $agencyName = $student->partnerCommissions->first()?->partnerAgency?->name;
                 @endphp

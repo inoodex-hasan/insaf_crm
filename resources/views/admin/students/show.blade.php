@@ -3,6 +3,9 @@
 @section('title', 'Student Details')
 
 @section('content')
+@php
+    $latestApp = $student->applications->sortByDesc('id')->first();
+@endphp
 <div x-data="agreementGeneratorHandler()">
     <div class="flex flex-wrap items-center justify-between gap-4">
         <h2 class="text-xl font-semibold uppercase">Student Details</h2>

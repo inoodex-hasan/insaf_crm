@@ -4,24 +4,24 @@
     {{-- Filter Form Toolbar --}}
     <form id="pipeline-filter-form" action="{{ route('admin.dashboard') }}" method="GET">
 
-        {{-- Top Filter Inputs: Date Range, Intake, Year, Countries --}}
-        <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; width: 100%;">
+        {{-- Single Row: Date Range, Intake, Year, Countries, Apply/Reset Buttons --}}
+        <div style="display: flex; gap: 10px; flex-wrap: nowrap; align-items: center; width: 100%; overflow-x: auto;">
             
             {{-- 1. Date Range Picker --}}
-            <div style="flex: 1.5; min-width: 220px; position: relative;">
+            <div style="flex: 1.6; min-width: 205px; position: relative;">
                 <input type="text"
                        id="pipeline_date_range"
                        name="date_range"
                        value="{{ $dateRange ?? '' }}"
-                       placeholder="DD/MM/YYYY - DD/MM/YYYY"
+                       placeholder="DD/MM/YYYY to DD/MM/YYYY"
                        class="form-input text-xs w-full"
-                       style="height: 38px; border-radius: 6px; padding-right: 32px; {{ !empty($dateRange) ? 'border-color: #16a34a; box-shadow: 0 0 0 1px #16a34a;' : '' }}"
+                       style="height: 38px; border-radius: 6px; padding-right: 30px; {{ !empty($dateRange) ? 'border-color: #16a34a; box-shadow: 0 0 0 1px #16a34a;' : '' }}"
                        autocomplete="off" />
                 @if(!empty($dateRange))
                     <button type="button"
                             id="clear-pipeline-date"
                             onclick="clearPipelineDateRange()"
-                            style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #64748b; font-size: 14px; font-weight: bold; padding: 2px 6px;"
+                            style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #64748b; font-size: 14px; font-weight: bold; padding: 2px 6px;"
                             title="Clear date range">
                         &times;
                     </button>
@@ -29,7 +29,7 @@
             </div>
 
             {{-- 2. Intake Dropdown --}}
-            <div style="flex: 1; min-width: 150px;">
+            <div style="flex: 1; min-width: 120px;">
                 <select name="intake" id="pipeline_intake" class="form-select text-xs w-full" style="height: 38px; border-radius: 6px;">
                     <option value="">Intake</option>
                     @foreach($pipelineIntakes as $intakeOption)
@@ -41,7 +41,7 @@
             </div>
 
             {{-- 3. Year Dropdown --}}
-            <div style="flex: 1; min-width: 130px;">
+            <div style="flex: 0.85; min-width: 95px;">
                 <select name="year" id="pipeline_year" class="form-select text-xs w-full" style="height: 38px; border-radius: 6px;">
                     <option value="">Year</option>
                     @foreach($pipelineYears as $yOption)
@@ -53,7 +53,7 @@
             </div>
 
             {{-- 4. Countries Dropdown --}}
-            <div style="flex: 1.2; min-width: 160px;">
+            <div style="flex: 1.1; min-width: 130px;">
                 <select name="country_id" id="pipeline_country" class="form-select text-xs w-full" style="height: 38px; border-radius: 6px;">
                     <option value="">Countries</option>
                     @foreach($pipelineCountries as $cOption)
@@ -64,23 +64,23 @@
                 </select>
             </div>
 
-        </div>
+            {{-- 5. Action Buttons (same line) --}}
+            <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                <button type="submit"
+                        class="btn btn-sm btn-outline-success font-medium text-xs transition"
+                        style="height: 38px; white-space: nowrap; border: 1px solid #16a34a; color: #16a34a; border-radius: 6px; padding: 0 14px; background-color: transparent;">
+                    Apply Filters
+                </button>
 
-        {{-- Second Row: Action Buttons --}}
-        <div style="display: flex; align-items: center; gap: 8px; margin-top: 14px;">
-            <button type="submit"
-                    class="btn btn-sm btn-outline-success font-medium text-xs transition"
-                    style="border: 1px solid #16a34a; color: #16a34a; border-radius: 6px; padding: 6px 16px; background-color: transparent;">
-                Apply Filters
-            </button>
+                @if(!empty($dateRange) || !empty($intakeFilter) || !empty($yearFilter) || !empty($countryFilter))
+                    <a href="{{ route('admin.dashboard') }}"
+                       class="btn btn-sm btn-outline-danger font-medium text-xs transition"
+                       style="height: 38px; display: inline-flex; align-items: center; white-space: nowrap; border-radius: 6px; padding: 0 12px;">
+                        Reset
+                    </a>
+                @endif
+            </div>
 
-            @if(!empty($dateRange) || !empty($intakeFilter) || !empty($yearFilter) || !empty($countryFilter))
-                <a href="{{ route('admin.dashboard') }}"
-                   class="btn btn-sm btn-outline-danger font-medium text-xs transition"
-                   style="border-radius: 6px; padding: 6px 14px;">
-                    Reset Filters
-                </a>
-            @endif
         </div>
 
     </form>

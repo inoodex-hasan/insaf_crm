@@ -49,6 +49,14 @@ class ApplicationApiController extends BaseApiController
             $query->where('visa_status', $visaStatus);
         }
 
+        if ($studentId = $request->get('student_id')) {
+            $query->where('student_id', $studentId);
+        }
+
+        if ($universityId = $request->get('university_id')) {
+            $query->where('university_id', $universityId);
+        }
+
         if ($emgsScore = $request->get('emgs_score')) {
             $query->where('emgs_score', $emgsScore);
         }

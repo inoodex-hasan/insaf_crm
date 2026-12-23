@@ -180,7 +180,7 @@
 
             <!-- Students Tab -->
             @php
-                $studentStatusColors = $browseStatuses->pluck('color', 'label')->toArray();
+                $studentStatusMeta = $browseStatuses->keyBy('key');
             @endphp
             <div x-show="browseTab === 'students'" x-cloak>
                 <div x-show="statusFilter" class="mb-3 flex items-center gap-2">
@@ -193,9 +193,11 @@
                     @php
                         $initials = strtoupper(substr($st->first_name ?? '', 0, 1) . substr($st->last_name ?? '', 0, 1));
                         $latestApp = $st->applications->first();
-                        $uniName = $latestApp?->university?->name ?? 'No university';
-                        $derivedStatus = $latestApp ? $latestApp->derived_tracking_status : 'No status';
-                        $badgeColor = $studentStatusColors[$derivedStatus] ?? '#6b7280';
+                        $uniName = $latestApp?->university?->name ?? $st->university?->name ?? 'No university';
+                        $stCode = ($latestApp && !empty($latestApp->status)) ? (string) $latestApp->status : '__none__';
+                        $stMeta = $studentStatusMeta->get($stCode);
+                        $derivedStatus = $stMeta['label'] ?? ($stCode === '__none__' ? 'No status' : ucwords(str_replace('_', ' ', $stCode)));
+                        $badgeColor = $stMeta['color'] ?? '#6b7280';
                         $agencyName = $st->partnerCommissions->first()?->partnerAgency?->name;
                     @endphp
                     <a href="{{ route('admin.students.show', $st) }}"
