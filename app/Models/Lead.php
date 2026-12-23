@@ -25,6 +25,7 @@ class Lead extends Model
         'last_contacted_at',
         'next_follow_up_at',
         'office_visit_date',
+        'converted_at',
         'follow_up_history',
         'created_by',
         'consultant_id',
@@ -34,8 +35,22 @@ class Lead extends Model
         'last_contacted_at' => 'datetime',
         'next_follow_up_at' => 'datetime',
         'office_visit_date' => 'date',
+        'converted_at' => 'datetime',
         'follow_up_history' => 'array',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $lead) {
+            if ($lead->status === 'converted') {
+                if (!$lead->converted_at) {
+                    $lead->converted_at = now();
+                }
+            } elseif ($lead->isDirty('status')) {
+                $lead->converted_at = null;
+            }
+        });
+    }
 
     public function getPriorityBadgeClassAttribute(): string
     {

@@ -89,7 +89,15 @@ class UserDashboardService
         // Card 5: Appointments Scheduled (Office Visit status or meeting activity)
         $appointmentsCount = (clone $userLeadsQuery)
             ->where('status', 'office_visit')
-            ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
+            ->when($startDate && $endDate, function (Builder $q) use ($startDate, $endDate) {
+                $q->where(function (Builder $sub) use ($startDate, $endDate) {
+                    $sub->whereBetween('office_visit_date', [$startDate->toDateString(), $endDate->toDateString()])
+                        ->orWhere(function (Builder $fallback) use ($startDate, $endDate) {
+                            $fallback->whereNull('office_visit_date')
+                                     ->whereBetween('created_at', [$startDate, $endDate]);
+                        });
+                });
+            })
             ->count();
         $meetingActivitiesCount = StudentActivity::where('user_id', $userId)
             ->where('type', 'meeting')
@@ -100,15 +108,26 @@ class UserDashboardService
         // Card: Office Visit (leads with status 'office_visited' in timeframe)
         $officeVisitedCount = (clone $userLeadsQuery)
             ->where('status', 'office_visited')
-            ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
+            ->when($startDate && $endDate, function (Builder $q) use ($startDate, $endDate) {
+                $q->where(function (Builder $sub) use ($startDate, $endDate) {
+                    $sub->whereBetween('office_visit_date', [$startDate->toDateString(), $endDate->toDateString()])
+                        ->orWhere(function (Builder $fallback) use ($startDate, $endDate) {
+                            $fallback->whereNull('office_visit_date')
+                                     ->whereBetween('created_at', [$startDate, $endDate]);
+                        });
+                });
+            })
             ->count();
 
-        // Card 6: OL Pending (Offer Letter Pending)
+        // Card 6: OL Pending (Offer Letter Pending) — exclude closed applications
         $olPendingCount = (clone $userApplicationsQuery)
+            ->whereNotIn('status', ['withdrawn', 'rejected', 'successfully_completed'])
             ->where(function (Builder $q) {
                 $q->where(function ($sub) {
-                    $sub->whereNull('offer_letter_received')->orWhere('offer_letter_received', false);
-                })->whereIn('status', ['pending', 'applied', 'submitted', 'under_review'])
+                    $sub->where(function ($ol) {
+                        $ol->whereNull('offer_letter_received')->orWhere('offer_letter_received', false);
+                    })->whereIn('status', ['pending', 'applied', 'submitted', 'under_review']);
+                })
                 ->orWhereHas('student', function ($sq) {
                     $sq->where('remarks', 'like', '%OL Pending%')
                        ->orWhere('remarks', 'like', '%Offer Letter Pending%')
@@ -120,13 +139,21 @@ class UserDashboardService
         // Card 7: Final Files (Leads converted to students)
         $finalFilesCount = (clone $userLeadsQuery)
             ->where('status', 'converted')
-            ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
+            ->when($startDate && $endDate, function (Builder $q) use ($startDate, $endDate) {
+                $q->where(function (Builder $sub) use ($startDate, $endDate) {
+                    $sub->whereBetween('converted_at', [$startDate, $endDate])
+                        ->orWhere(function (Builder $fallback) use ($startDate, $endDate) {
+                            $fallback->whereNull('converted_at')
+                                     ->whereBetween('created_at', [$startDate, $endDate]);
+                        });
+                });
+            })
             ->count();
 
         // Card 8: Successfully Completed (Application status 'successfully_completed')
         $successfullyCompletedCount = (clone $userApplicationsQuery)
             ->where('status', 'successfully_completed')
-            ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
+            ->when($startDate && $endDate, fn ($q) => $q->whereBetween('updated_at', [$startDate, $endDate]))
             ->count();
 
         // Card 9: Payments Collected by this user
@@ -236,7 +263,7 @@ class UserDashboardService
                     'route' => route('admin.marketing.leads.index', array_filter([
                         'consultant_id' => $userId,
                         'status' => 'office_visited',
-                        'date_type' => 'created_at',
+                        'date_type' => 'office_visit_date',
                         'from_date' => $startDate?->toDateString(),
                         'to_date' => $endDate?->toDateString(),
                     ])),
@@ -250,7 +277,7 @@ class UserDashboardService
                     'route' => route('admin.marketing.leads.index', array_filter([
                         'consultant_id' => $userId,
                         'status' => 'office_visit',
-                        'date_type' => 'created_at',
+                        'date_type' => 'office_visit_date',
                         'from_date' => $startDate?->toDateString(),
                         'to_date' => $endDate?->toDateString(),
                     ])),
@@ -312,7 +339,7 @@ class UserDashboardService
                     'route' => route('admin.marketing.leads.index', array_filter([
                         'consultant_id' => $userId,
                         'status' => 'converted',
-                        'date_type' => 'created_at',
+                        'date_type' => 'converted_at',
                         'from_date' => $startDate?->toDateString(),
                         'to_date' => $endDate?->toDateString(),
                     ])),

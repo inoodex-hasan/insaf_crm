@@ -63,17 +63,41 @@ class LeadController extends Controller
             $query->whereNotNull('next_follow_up_at');
         }
 
-        // Date Range Filter (Created Date, Follow-up Date, or Last Contacted Date)
-        $dateType = in_array($request->input('date_type'), ['created_at', 'next_follow_up_at', 'last_contacted_at'])
+        // Date Range Filter (Created Date, Follow-up Date, Last Contacted Date, Office Visit Date, or Converted Date)
+        $dateType = in_array($request->input('date_type'), ['created_at', 'next_follow_up_at', 'last_contacted_at', 'office_visit_date', 'converted_at'])
             ? $request->input('date_type')
             : 'created_at';
 
         if ($request->filled('from_date') || $request->filled('to_date')) {
-            if ($request->filled('from_date')) {
-                $query->whereDate($dateType, '>=', $request->from_date);
-            }
-            if ($request->filled('to_date')) {
-                $query->whereDate($dateType, '<=', $request->to_date);
+            if (in_array($dateType, ['office_visit_date', 'converted_at'], true)) {
+                $fromDate = $request->input('from_date');
+                $toDate = $request->input('to_date');
+                $query->where(function ($q) use ($dateType, $fromDate, $toDate) {
+                    $q->where(function ($primary) use ($dateType, $fromDate, $toDate) {
+                        $primary->whereNotNull($dateType);
+                        if ($fromDate) {
+                            $primary->whereDate($dateType, '>=', $fromDate);
+                        }
+                        if ($toDate) {
+                            $primary->whereDate($dateType, '<=', $toDate);
+                        }
+                    })->orWhere(function ($fallback) use ($dateType, $fromDate, $toDate) {
+                        $fallback->whereNull($dateType);
+                        if ($fromDate) {
+                            $fallback->whereDate('created_at', '>=', $fromDate);
+                        }
+                        if ($toDate) {
+                            $fallback->whereDate('created_at', '<=', $toDate);
+                        }
+                    });
+                });
+            } else {
+                if ($request->filled('from_date')) {
+                    $query->whereDate($dateType, '>=', $request->from_date);
+                }
+                if ($request->filled('to_date')) {
+                    $query->whereDate($dateType, '<=', $request->to_date);
+                }
             }
         } elseif ($request->filled('created_from') || $request->filled('created_to')) {
             if ($request->filled('created_from')) {

@@ -25,6 +25,7 @@ class LeadResource extends JsonResource
             'last_contacted_at' => $this->last_contacted_at?->toIso8601String(),
             'next_follow_up_at' => $this->next_follow_up_at?->format('Y-m-d'),
             'office_visit_date' => $this->office_visit_date?->format('Y-m-d'),
+            'converted_at' => $this->converted_at?->toIso8601String(),
             'follow_up_history' => $this->follow_up_history,
 
             'preferred_country' => $this->whenLoaded('country', function () {

@@ -67,15 +67,41 @@ class LeadApiController extends BaseApiController
             $query->whereNotNull('next_follow_up_at');
         }
 
-        $dateType = in_array($request->input('date_type'), ['created_at', 'next_follow_up_at', 'last_contacted_at'])
+        $dateType = in_array($request->input('date_type'), ['created_at', 'next_follow_up_at', 'last_contacted_at', 'office_visit_date', 'converted_at'])
             ? $request->input('date_type')
             : 'created_at';
 
-        if ($fromDate = $request->get('from_date')) {
-            $query->whereDate($dateType, '>=', $fromDate);
-        }
-        if ($toDate = $request->get('to_date')) {
-            $query->whereDate($dateType, '<=', $toDate);
+        $fromDate = $request->get('from_date');
+        $toDate = $request->get('to_date');
+        if ($fromDate || $toDate) {
+            if (in_array($dateType, ['office_visit_date', 'converted_at'], true)) {
+                $query->where(function ($q) use ($dateType, $fromDate, $toDate) {
+                    $q->where(function ($primary) use ($dateType, $fromDate, $toDate) {
+                        $primary->whereNotNull($dateType);
+                        if ($fromDate) {
+                            $primary->whereDate($dateType, '>=', $fromDate);
+                        }
+                        if ($toDate) {
+                            $primary->whereDate($dateType, '<=', $toDate);
+                        }
+                    })->orWhere(function ($fallback) use ($dateType, $fromDate, $toDate) {
+                        $fallback->whereNull($dateType);
+                        if ($fromDate) {
+                            $fallback->whereDate('created_at', '>=', $fromDate);
+                        }
+                        if ($toDate) {
+                            $fallback->whereDate('created_at', '<=', $toDate);
+                        }
+                    });
+                });
+            } else {
+                if ($fromDate) {
+                    $query->whereDate($dateType, '>=', $fromDate);
+                }
+                if ($toDate) {
+                    $query->whereDate($dateType, '<=', $toDate);
+                }
+            }
         }
 
         $perPage = (int) $request->get('per_page', 15);
