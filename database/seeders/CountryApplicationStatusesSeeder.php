@@ -10,13 +10,22 @@ use Illuminate\Support\Str;
 class CountryApplicationStatusesSeeder extends Seeder
 {
     /**
-     * Seed country-specific application statuses for the 12 configured countries.
-     * Leaves Malaysia and all existing global/system statuses untouched.
+     * Seed country-specific application statuses for the 13 configured countries.
+     * Leaves all existing global/system statuses untouched.
      * Skips countries not present in the current database (no auto-create).
      */
     public function run(): void
     {
         $countryStatuses = [
+            'Malaysia' => [
+                'Pending OL',
+                'Pending Invitation',
+                'Pending Slot',
+                'Pending Submission',
+                'Pending Interview',
+                'Visa Result',
+                'File Withdrawn',
+            ],
             'Russia' => [
                 'Documents Correction',
                 'Pending Translation',
