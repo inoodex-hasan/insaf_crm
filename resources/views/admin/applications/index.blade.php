@@ -161,9 +161,27 @@
                         </td>
                         <!-- <td>{{ $app->intake->intake_name ?? 'N/A' }}</td> -->
                         <td>
-                            <span
-                                class="badge badge-outline-{{ $app->status === 'pending' ? 'warning' : ($app->status === 'approved' ? 'success' : 'danger') }}">
-                                {{ ucfirst(str_replace('_', ' ', $app->status)) }}
+                            @php
+                                $stCode = strtolower((string) $app->status);
+                                $stLabel = ($applicationStatuses ?? collect())->firstWhere('code', $app->status)?->name
+                                    ?? ucwords(str_replace('_', ' ', (string) $app->status));
+                                $badgeClass = match (true) {
+                                    in_array($stCode, ['approved', 'accepted', 'enrolled', 'offer_issued', 'unconditional_offer', 'successfully_completed', 'flight_done', 'visa_approved'], true) => 'success',
+                                    in_array($stCode, ['rejected', 'refused', 'visa_refused', 'cancelled'], true) => 'danger',
+                                    in_array($stCode, ['withdrawn', 'file_withdrawn'], true) => 'secondary',
+                                    in_array($stCode, ['applied', 'submitted', 'ready_for_apply', 'pending_application', 'conditional_offer'], true) => 'primary',
+                                    in_array($stCode, ['pending', 'need_revision', 'documents_correction', 'deferred'], true) => 'warning',
+                                    str_contains($stCode, 'done') || str_contains($stCode, 'approved') || str_contains($stCode, 'completed') => 'success',
+                                    str_contains($stCode, 'reject') || str_contains($stCode, 'refuse') || str_contains($stCode, 'cancel') => 'danger',
+                                    str_contains($stCode, 'withdraw') => 'secondary',
+                                    str_contains($stCode, 'fee') || str_contains($stCode, 'payment') || str_contains($stCode, 'deposit') || str_contains($stCode, 'correction') || str_contains($stCode, 'revision') || str_contains($stCode, 'translation') => 'warning',
+                                    str_contains($stCode, 'visa') || str_contains($stCode, 'flight') || str_contains($stCode, 'interview') || str_contains($stCode, 'slot') || str_contains($stCode, 'submission') || str_contains($stCode, 'invitation') || str_contains($stCode, 'review') || str_contains($stCode, 'vfs') || str_contains($stCode, 'biometric') || str_contains($stCode, 'medical') || str_contains($stCode, 'trp') || str_contains($stCode, 'migris') || str_contains($stCode, 'ircc') || str_contains($stCode, 'ukvi') => 'info',
+                                    str_contains($stCode, 'pending') => 'warning',
+                                    default => 'primary',
+                                };
+                            @endphp
+                            <span class="badge badge-outline-{{ $badgeClass }}">
+                                {{ $stLabel }}
                             </span>
                         </td>
                         <td>

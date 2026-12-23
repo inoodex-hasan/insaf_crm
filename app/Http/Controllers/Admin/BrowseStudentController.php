@@ -143,13 +143,18 @@ class BrowseStudentController extends Controller
 
         // Step 2: Browse by University, Partner Agency (Media), or Status
         $universitiesList = University::where('country_id', $selectedCountry->id)
-            ->withCount(['applications as students_count' => function ($q) use ($selectedCountry) {
-                $q->whereHas('student', fn ($sq) => $sq->where('country_id', $selectedCountry->id))
-                    ->select(DB::raw('COUNT(DISTINCT student_id)'));
-            }])
-            ->orderByDesc('students_count')
-            ->orderBy('name')
-            ->get();
+            ->get()
+            ->map(function ($uni) use ($selectedCountry) {
+                $uni->students_count = Student::where('country_id', $selectedCountry->id)
+                    ->where(function ($q) use ($uni) {
+                        $q->where('university_id', $uni->id)
+                          ->orWhereHas('applications', fn ($aq) => $aq->where('university_id', $uni->id));
+                    })
+                    ->count();
+                return $uni;
+            })
+            ->sortBy([['students_count', 'desc'], ['name', 'asc']])
+            ->values();
         $maxUniCount = max(1, (int) ($universitiesList->max('students_count') ?? 1));
 
         $mediaList = PartnerAgency::withCount(['commissions as students_count' => function ($q) use ($selectedCountry) {

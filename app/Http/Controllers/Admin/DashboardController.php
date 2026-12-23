@@ -261,10 +261,15 @@ class DashboardController extends Controller
             $maxBrowseCountryCount = max(1, (int) ($browseCountries->max('students_count') ?? 1));
 
             $browseUniversities = University::with('country:id,name')
-                ->withCount(['applications as students_count' => fn ($q) => $q->select(DB::raw('COUNT(DISTINCT student_id)'))])
-                ->orderByDesc('students_count')
-                ->orderBy('name')
-                ->get();
+                ->get()
+                ->map(function ($uni) {
+                    $uni->students_count = Student::where('university_id', $uni->id)
+                        ->orWhereHas('applications', fn ($aq) => $aq->where('university_id', $uni->id))
+                        ->count();
+                    return $uni;
+                })
+                ->sortBy([['students_count', 'desc'], ['name', 'asc']])
+                ->values();
             $maxBrowseUniCount = max(1, (int) ($browseUniversities->max('students_count') ?? 1));
 
             $browsePartnerAgencies = PartnerAgency::withCount(['commissions as students_count' => fn ($q) => $q->select(DB::raw('COUNT(DISTINCT student_id)'))])

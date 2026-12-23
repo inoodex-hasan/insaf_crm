@@ -47,20 +47,24 @@ class BrowseStudentApiController extends BaseApiController
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        $uniQuery = University::with('country:id,name')
-            ->withCount(['applications as students_count' => function ($q) use ($countryId) {
-                if ($countryId) {
-                    $q->whereHas('student', fn ($sq) => $sq->where('country_id', $countryId));
-                }
-                $q->select(DB::raw('COUNT(DISTINCT student_id)'));
-            }])
-            ->orderByDesc('students_count')
-            ->orderBy('name');
-
+        $uniQuery = University::with('country:id,name');
         if ($countryId) {
             $uniQuery->where('country_id', $countryId);
         }
-        $universities = $uniQuery->get(['id', 'country_id', 'name']);
+        $universities = $uniQuery->get(['id', 'country_id', 'name'])
+            ->map(function ($uni) use ($countryId) {
+                $countQuery = Student::query();
+                if ($countryId) {
+                    $countQuery->where('country_id', $countryId);
+                }
+                $uni->students_count = $countQuery->where(function ($q) use ($uni) {
+                    $q->where('university_id', $uni->id)
+                      ->orWhereHas('applications', fn ($aq) => $aq->where('university_id', $uni->id));
+                })->count();
+                return $uni;
+            })
+            ->sortBy([['students_count', 'desc'], ['name', 'asc']])
+            ->values();
 
         $partnerAgencies = PartnerAgency::withCount(['commissions as students_count' => function ($q) use ($countryId) {
             if ($countryId) {
@@ -74,6 +78,7 @@ class BrowseStudentApiController extends BaseApiController
 
         $studentQuery = Student::with([
             'country:id,name',
+            'university:id,name',
             'applications' => fn ($q) => $q->with('university:id,name')->latest('id'),
             'partnerCommissions.partnerAgency:id,name',
         ]);
@@ -82,7 +87,10 @@ class BrowseStudentApiController extends BaseApiController
             $studentQuery->where('country_id', $countryId);
         }
         if ($universityId) {
-            $studentQuery->whereHas('applications', fn ($q) => $q->where('university_id', $universityId));
+            $studentQuery->where(function ($q) use ($universityId) {
+                $q->where('university_id', $universityId)
+                  ->orWhereHas('applications', fn ($aq) => $aq->where('university_id', $universityId));
+            });
         }
         if ($partnerAgencyId) {
             $studentQuery->whereHas('partnerCommissions', fn ($q) => $q->where('partner_agency_id', $partnerAgencyId));

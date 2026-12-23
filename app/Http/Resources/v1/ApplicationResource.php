@@ -75,6 +75,7 @@ class ApplicationResource extends JsonResource
             'documents_checklist' => $this->documents_checklist,
 
             // Linked Relations
+            'country_id' => $this->resolved_country_id,
             'student' => $this->whenLoaded('student', function () {
                 return [
                     'id' => $this->student->id,
@@ -82,12 +83,14 @@ class ApplicationResource extends JsonResource
                     'phone' => $this->student->phone,
                     'email' => $this->student->email,
                     'passport_number' => $this->student->passport_number,
+                    'country_id' => $this->student->country_id,
                 ];
             }),
             'university' => $this->whenLoaded('university', function () {
                 return [
                     'id' => $this->university->id,
                     'name' => $this->university->name,
+                    'country_id' => $this->university->country_id,
                     'country' => $this->university->country?->name,
                 ];
             }),
