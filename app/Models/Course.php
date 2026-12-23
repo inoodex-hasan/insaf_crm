@@ -29,8 +29,6 @@ class Course extends Model
         'requirements',
         'available_intake_months',
         'intake_years',
-        'esl_available',
-        'stem_program',
         'status',
     ];
 
@@ -38,8 +36,6 @@ class Course extends Model
         'requirements' => 'array',
         'available_intake_months' => 'array',
         'intake_years' => 'array',
-        'esl_available' => 'boolean',
-        'stem_program' => 'boolean',
         'status' => 'boolean',
     ];
 

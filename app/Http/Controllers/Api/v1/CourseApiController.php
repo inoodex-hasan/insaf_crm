@@ -17,8 +17,6 @@ class CourseApiController extends BaseApiController
         $this->authorize('*editor');
 
         $validated = $this->validateCourse($request);
-        $validated['esl_available'] = $request->boolean('esl_available');
-        $validated['stem_program'] = $request->boolean('stem_program');
 
         $course = Course::create($validated);
         $course->load('university.country');
@@ -50,13 +48,6 @@ class CourseApiController extends BaseApiController
         $this->authorize('*editor');
 
         $validated = $this->validateCourse($request, true);
-
-        if ($request->has('esl_available')) {
-            $validated['esl_available'] = $request->boolean('esl_available');
-        }
-        if ($request->has('stem_program')) {
-            $validated['stem_program'] = $request->boolean('stem_program');
-        }
 
         $course->update($validated);
         $course->load('university.country');
@@ -103,8 +94,6 @@ class CourseApiController extends BaseApiController
             'requirements' => ['nullable', 'array'],
             'available_intake_months' => ['nullable', 'array'],
             'intake_years' => ['nullable', 'array'],
-            'esl_available' => ['nullable', 'boolean'],
-            'stem_program' => ['nullable', 'boolean'],
             'status' => [...$req, 'boolean'],
         ]);
     }

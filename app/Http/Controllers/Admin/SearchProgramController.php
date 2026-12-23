@@ -86,16 +86,6 @@ class SearchProgramController extends Controller
             $query->where('duration_type', $request->input('duration_type'));
         }
 
-        // ESL / ELP Available
-        if ($request->boolean('esl_available')) {
-            $query->where('esl_available', 1);
-        }
-
-        // STEM Program
-        if ($request->boolean('stem_program')) {
-            $query->where('stem_program', 1);
-        }
-
         // Requirements Checklist (e.g. ielts, toefl_ibt, pte, without_english, etc.)
         if ($request->filled('requirements') && is_array($request->input('requirements'))) {
             foreach ($request->input('requirements') as $req) {

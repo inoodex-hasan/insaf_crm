@@ -51,8 +51,6 @@ class CourseController extends Controller
     public function store(Request $request)
     {
         $validated = $this->validateCourse($request);
-        $validated['esl_available'] = $request->boolean('esl_available');
-        $validated['stem_program'] = $request->boolean('stem_program');
 
         Course::create($validated);
 
@@ -82,8 +80,6 @@ class CourseController extends Controller
     public function update(Request $request, Course $course)
     {
         $validated = $this->validateCourse($request);
-        $validated['esl_available'] = $request->boolean('esl_available');
-        $validated['stem_program'] = $request->boolean('stem_program');
         $validated['requirements'] = $request->input('requirements', []);
         $validated['available_intake_months'] = $request->input('available_intake_months', []);
         $validated['intake_years'] = $request->input('intake_years', []);
@@ -122,8 +118,6 @@ class CourseController extends Controller
             'requirements' => ['nullable', 'array'],
             'available_intake_months' => ['nullable', 'array'],
             'intake_years' => ['nullable', 'array'],
-            'esl_available' => ['nullable', 'boolean'],
-            'stem_program' => ['nullable', 'boolean'],
             'status' => ['required', 'boolean'],
         ]);
     }

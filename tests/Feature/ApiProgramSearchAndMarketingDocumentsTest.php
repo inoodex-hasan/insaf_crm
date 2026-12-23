@@ -141,6 +141,10 @@ class ApiProgramSearchAndMarketingDocumentsTest extends TestCase
             $table->date('vfs_appointment_date')->nullable();
             $table->date('offer_letter_received_date')->nullable();
             $table->date('file_submission_date')->nullable();
+            $table->boolean('invitation')->default(false);
+            $table->date('invitation_date')->nullable();
+            $table->boolean('interview')->default(false);
+            $table->date('interview_date')->nullable();
             $table->date('visa_approval_date')->nullable();
             $table->timestamps();
         });

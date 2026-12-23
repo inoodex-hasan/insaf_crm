@@ -296,17 +296,6 @@
                     @endforeach
                 </div>
 
-                <div class="mt-4 flex flex-wrap items-center gap-6 pt-3 border-t border-[#e0e6ed] dark:border-[#1b2e4b]">
-                    <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                        <input type="checkbox" name="esl_available" value="1" {{ old('esl_available', $course->esl_available) ? 'checked' : '' }} class="form-checkbox">
-                        <span class="text-slate-700 dark:text-slate-300">ESL / ELP Available (English as a Second Language pathway)</span>
-                    </label>
-
-                    <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                        <input type="checkbox" name="stem_program" value="1" {{ old('stem_program', $course->stem_program) ? 'checked' : '' }} class="form-checkbox">
-                        <span class="text-slate-700 dark:text-slate-300">STEM Certified Program (Science, Technology, Engineering, Maths)</span>
-                    </label>
-                </div>
             </div>
 
             <!-- Section 6: Overview Description -->

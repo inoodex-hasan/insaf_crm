@@ -316,13 +316,7 @@
                                         <span class="badge bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold px-2 py-1 rounded uppercase" x-text="r.replace('_', ' ')"></span>
                                     </template>
                                 </template>
-                                <template x-if="selectedCourse?.stem_program">
-                                    <span class="badge bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-[10px] font-bold px-2 py-1 rounded">STEM CERTIFIED</span>
-                                </template>
-                                <template x-if="selectedCourse?.esl_available">
-                                    <span class="badge bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10px] font-bold px-2 py-1 rounded">ESL / ELP AVAILABLE</span>
-                                </template>
-                                <template x-if="(!selectedCourse?.requirements || selectedCourse.requirements.length === 0) && !selectedCourse?.stem_program && !selectedCourse?.esl_available">
+                                <template x-if="!selectedCourse?.requirements || selectedCourse.requirements.length === 0">
                                     <span class="text-slate-400">Standard entry requirements apply.</span>
                                 </template>
                             </div>

@@ -80,14 +80,6 @@ class SearchProgramApiController extends BaseApiController
             $query->where('duration_type', $request->input('duration_type'));
         }
 
-        if ($request->boolean('esl_available')) {
-            $query->where('esl_available', 1);
-        }
-
-        if ($request->boolean('stem_program')) {
-            $query->where('stem_program', 1);
-        }
-
         if ($request->filled('requirements') && is_array($request->input('requirements'))) {
             foreach ($request->input('requirements') as $req) {
                 $query->where(function ($q) use ($req) {
