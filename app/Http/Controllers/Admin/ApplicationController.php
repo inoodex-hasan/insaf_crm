@@ -112,7 +112,7 @@ class ApplicationController extends Controller
         $totalCount = (clone $summaryQuery)->count();
         $pendingCount = (clone $summaryQuery)->where('status', 'pending')->count();
         $visaApprovedCount = (clone $summaryQuery)->where('visa_status', 'approved')->count();
-        $applicationStatuses = \App\Models\ApplicationSettingItem::active()->ofType('status')->ordered()->get();
+        $applicationStatuses = \App\Models\ApplicationSettingItem::active()->ofType('status')->ordered()->get()->unique('code')->values();
 
         return view('admin.applications.index', compact('applications', 'creators', 'totalCount', 'pendingCount', 'visaApprovedCount', 'applicationStatuses'));
     }
@@ -122,7 +122,7 @@ class ApplicationController extends Controller
         $students = Student::orderBy('first_name')->get(['id', 'first_name', 'last_name', 'email', 'phone', 'passport_number']);
         $countries = Country::where('status', '1')->orderBy('name')->get(['id', 'name']);
         $universities = University::where('status', '1')->orderBy('name')->get(['id', 'name']);
-        $applicationStatuses = \App\Models\ApplicationSettingItem::active()->ofType('status')->ordered()->get();
+        $applicationStatuses = \App\Models\ApplicationSettingItem::active()->ofType('status')->ordered()->get()->unique('code')->values();
 
         $selected_student = $request->get('student_id');
 

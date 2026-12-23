@@ -43,6 +43,7 @@ class LookupApiController extends BaseApiController
                     ->ofType('status')
                     ->ordered()
                     ->pluck('code')
+                    ->unique()
                     ->values()
                     ->all() ?: [
                         'pending', 'applied', 'submitted', 'under_review', 'conditional_offer',
