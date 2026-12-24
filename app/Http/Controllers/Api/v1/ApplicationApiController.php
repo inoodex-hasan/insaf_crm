@@ -73,6 +73,88 @@ class ApplicationApiController extends BaseApiController
             $query->where('final_payment_status', $request->boolean('final_payment'));
         }
 
+        // Dynamic / mobile-friendly tracking_status filter
+        if ($trackingStatus = strtolower(trim((string) $request->get('tracking_status')))) {
+            match ($trackingStatus) {
+                'pending_application' => $query->whereIn('status', ['pending', 'pending_application']),
+                'pending_offer_letter' => $query->where(fn ($q) => $q->where('offer_letter_received', false)->orWhereNull('offer_letter_received')),
+                'pending_invitation' => $query->where(fn ($q) => $q->where('invitation', false)->orWhereNull('invitation')),
+                'pending_slot' => $query->where(fn ($q) => $q->where('vfs_appointment', false)->orWhereNull('vfs_appointment')),
+                'pending_submission' => $query->where(fn ($q) => $q->where('file_submission', false)->orWhereNull('file_submission')),
+                'pending_interview' => $query->where(fn ($q) => $q->where('interview', false)->orWhereNull('interview')),
+                'docs_correction' => $query->whereIn('status', ['need_revision', 'documents_correction']),
+                'visa_result' => $query->where('visa_status', 'pending'),
+                'file_withdraw' => $query->where(fn ($q) => $q->whereIn('status', ['withdrawn', 'file_withdrawn'])->orWhere('final_status', 'cancelled')),
+                default => $query->whereHas('itemStatuses', function ($q) use ($trackingStatus) {
+                    $q->where('is_checked', true)
+                        ->whereHas('settingItem', fn ($sq) => $sq->where('type', 'tracking')->where('code', $trackingStatus));
+                }),
+            };
+        }
+
+        // Dynamic / mobile-friendly payment_status filter (+ optional payment_state=paid|pending, default paid)
+        if ($paymentStatus = strtolower(trim((string) $request->get('payment_status')))) {
+            $isPending = strtolower(trim((string) $request->get('payment_state', 'paid'))) === 'pending';
+
+            $feeColumnMap = [
+                'emgs_fee' => 'emgs_payment_status',
+                'emgs_payment_status' => 'emgs_payment_status',
+                'file_opening_fee' => 'file_opening_fee_status',
+                'file_opening_fee_status' => 'file_opening_fee_status',
+                'application_fee' => 'application_fee_status',
+                'application_fee_status' => 'application_fee_status',
+                'docs_translation_fee' => 'docs_translation_fee_status',
+                'docs_translation_fee_status' => 'docs_translation_fee_status',
+                'docs_ready_fee' => 'docs_ready_fee_status',
+                'docs_ready_fee_status' => 'docs_ready_fee_status',
+                'embassy_fee' => 'embassy_fee_status',
+                'embassy_fee_status' => 'embassy_fee_status',
+                'others_fee' => 'others_fee_status',
+                'others_fee_status' => 'others_fee_status',
+                'security_deposit' => 'security_deposit_status',
+                'security_deposit_status' => 'security_deposit_status',
+                'cvu_fee' => 'cvu_fee_status',
+                'cvu_fee_status' => 'cvu_fee_status',
+                'admission_fee' => 'admission_fee_status',
+                'admission_fee_status' => 'admission_fee_status',
+                'final_payment' => 'final_payment_status',
+                'final_payment_status' => 'final_payment_status',
+            ];
+
+            if (in_array($paymentStatus, ['tuition_fee', 'tuition_fee_status'], true)) {
+                if ($isPending) {
+                    $query->where(fn ($q) => $q->where('tuition_fee_status', '!=', 'paid')->orWhereNull('tuition_fee_status'));
+                } else {
+                    $query->where('tuition_fee_status', 'paid');
+                }
+            } elseif (in_array($paymentStatus, ['service_charge', 'service_charge_status'], true)) {
+                if ($isPending) {
+                    $query->where(fn ($q) => $q->where('service_charge_status', '!=', 'paid')->orWhereNull('service_charge_status'));
+                } else {
+                    $query->where('service_charge_status', 'paid');
+                }
+            } elseif (isset($feeColumnMap[$paymentStatus])) {
+                $col = $feeColumnMap[$paymentStatus];
+                if ($isPending) {
+                    $query->where(fn ($q) => $q->where($col, false)->orWhereNull($col));
+                } else {
+                    $query->where($col, true);
+                }
+            } else {
+                if ($isPending) {
+                    $query->whereDoesntHave('itemStatuses', function ($q) use ($paymentStatus) {
+                        $q->where('is_checked', true)
+                            ->whereHas('settingItem', fn ($sq) => $sq->where('type', 'payment')->where('code', $paymentStatus));
+                    });
+                } else {
+                    $query->whereHas('itemStatuses', function ($q) use ($paymentStatus) {
+                        $q->where('is_checked', true)
+                            ->whereHas('settingItem', fn ($sq) => $sq->where('type', 'payment')->where('code', $paymentStatus));
+                    });
+                }
+            }
+        }
+
         // Date Range filter (created_at or updated_at)
         $dateType = in_array($request->input('date_type'), ['created_at', 'updated_at'], true)
             ? $request->input('date_type')
