@@ -63,6 +63,17 @@ class ApplicationController extends Controller
             $query->where('final_payment_status', $finalPayment === '1');
         }
 
+        // Date Range filter (created_at or updated_at)
+        $dateType = in_array($request->input('date_type'), ['created_at', 'updated_at'], true)
+            ? $request->input('date_type')
+            : 'created_at';
+        if ($request->filled('from_date')) {
+            $query->whereDate($dateType, '>=', $request->input('from_date'));
+        }
+        if ($request->filled('to_date')) {
+            $query->whereDate($dateType, '<=', $request->input('to_date'));
+        }
+
         // Filter by creator / collector
         if ($creatorId = $request->get('created_by', $request->get('collected_by'))) {
             $query->where(function ($q) use ($creatorId) {

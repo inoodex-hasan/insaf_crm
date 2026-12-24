@@ -73,6 +73,17 @@ class ApplicationApiController extends BaseApiController
             $query->where('final_payment_status', $request->boolean('final_payment'));
         }
 
+        // Date Range filter (created_at or updated_at)
+        $dateType = in_array($request->input('date_type'), ['created_at', 'updated_at'], true)
+            ? $request->input('date_type')
+            : 'created_at';
+        if ($fromDate = $request->get('from_date')) {
+            $query->whereDate($dateType, '>=', $fromDate);
+        }
+        if ($toDate = $request->get('to_date')) {
+            $query->whereDate($dateType, '<=', $toDate);
+        }
+
         // Filter by creator / collector
         if ($creatorId = $request->get('created_by', $request->get('collected_by'))) {
             $query->where(function ($q) use ($creatorId) {

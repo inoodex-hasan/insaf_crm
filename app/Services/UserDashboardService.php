@@ -350,7 +350,13 @@ class UserDashboardService
                     'subtitle' => 'Visas approved / flights',
                     'icon' => 'trophy',
                     'color' => 'emerald',
-                    'route' => route('admin.applications.index', ['status' => 'successfully_completed']),
+                    'route' => route('admin.applications.index', array_filter([
+                        'status' => 'successfully_completed',
+                        'created_by' => $userId,
+                        'date_type' => 'updated_at',
+                        'from_date' => $startDate?->toDateString(),
+                        'to_date' => $endDate?->toDateString(),
+                    ])),
                 ],
                 'payments' => [
                     'title' => 'Payments Collected',
