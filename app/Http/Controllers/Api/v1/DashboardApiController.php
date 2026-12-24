@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\v1;
 
 use App\Http\Controllers\Api\BaseApiController;
-use App\Models\{Application, Attendance, Country, Course, CourseIntake, Currency, Invoice, Lead, Payment, Student, University, User};
+use App\Models\{Application, ApplicationSettingItem, Attendance, Country, Course, CourseIntake, Currency, Invoice, Lead, Payment, Student, University, User};
 use App\Services\UserDashboardService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -203,7 +203,7 @@ class DashboardApiController extends BaseApiController
                 'countries' => Country::where('status', 1)->count(),
                 'universities' => \App\Models\University::count(),
                 'partner_agencies' => \App\Models\PartnerAgency::count(),
-                'statuses' => 12,
+                'statuses' => ApplicationSettingItem::active()->ofType('status')->distinct()->count('code'),
                 'students' => Student::count(),
             ];
         }
