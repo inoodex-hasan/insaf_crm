@@ -63,6 +63,11 @@ class LeadController extends Controller
             $query->whereNotNull('next_follow_up_at');
         }
 
+        // Exclude a specific status (used by Daily Operations Dashboard follow-ups card).
+        if ($request->filled('exclude_status')) {
+            $query->where('status', '!=', $request->input('exclude_status'));
+        }
+
         // Date Range Filter (Created Date, Follow-up Date, Last Contacted Date, Office Visit Date, or Converted Date)
         $dateType = in_array($request->input('date_type'), ['created_at', 'next_follow_up_at', 'last_contacted_at', 'office_visit_date', 'converted_at'])
             ? $request->input('date_type')

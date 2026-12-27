@@ -73,17 +73,11 @@ class UserDashboardService
             ->when($startDate && $endDate, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
             ->count();
 
-        // Card 4: Follow-ups Due (scheduled for today or overdue)
+        // Card 4: Follow-ups Due (scheduled within the selected timeframe)
         $followUpsDueCount = (clone $userLeadsQuery)
             ->whereNotNull('next_follow_up_at')
             ->where('status', '!=', 'rejected')
-            ->when($timeframe === 'today', function ($q) {
-                $q->whereDate('next_follow_up_at', '>=', now()->toDateString());
-            }, function ($q) use ($startDate, $endDate) {
-                if ($startDate && $endDate) {
-                    $q->whereBetween('next_follow_up_at', [$startDate, $endDate]);
-                }
-            })
+            ->when($startDate && $endDate, fn ($q) => $q->whereBetween('next_follow_up_at', [$startDate, $endDate]))
             ->count();
 
         // Card 5: Appointments Scheduled (Office Visit status or meeting activity)
@@ -244,15 +238,17 @@ class UserDashboardService
                 'follow_ups' => [
                     'title' => 'Follow-ups Due',
                     'count' => $followUpsDueCount,
-                    'subtitle' => 'Scheduled / Overdue',
+                    'subtitle' => 'Scheduled in period',
                     'icon' => 'calendar-clock',
                     'color' => 'warning',
-                    'route' => route('admin.marketing.leads.index', [
+                    'route' => route('admin.marketing.leads.index', array_filter([
                         'consultant_id' => $userId,
                         'has_follow_up' => 1,
+                        'exclude_status' => 'rejected',
                         'date_type' => 'next_follow_up_at',
-                        'from_date' => now()->toDateString(),
-                    ]),
+                        'from_date' => $startDate?->toDateString(),
+                        'to_date' => $endDate?->toDateString(),
+                    ])),
                 ],
                 'office_visit' => [
                     'title' => 'Office Visit',

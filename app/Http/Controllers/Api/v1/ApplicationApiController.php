@@ -37,8 +37,79 @@ class ApplicationApiController extends BaseApiController
             });
         }
 
-        if ($status = $request->get('status')) {
-            $query->where('status', $status);
+        $status = strtolower(trim((string) $request->get('status')));
+        $trackingStatus = strtolower(trim((string) $request->get('tracking_status')));
+
+        $applyStatusFilter = function ($q) use ($status) {
+            $statusAliasMap = [
+                'pending_application' => ['pending', 'pending_application'],
+                'need_revision' => ['need_revision', 'documents_correction'],
+                'docs_correction' => ['need_revision', 'documents_correction'],
+                'documents_correction' => ['need_revision', 'documents_correction'],
+                'file_withdrawn' => ['withdrawn', 'file_withdrawn'],
+                'file_withdraw' => ['withdrawn', 'file_withdrawn'],
+                'withdrawn' => ['withdrawn', 'file_withdrawn'],
+                'offer_issued' => ['offer_issued', 'offer_received'],
+                'pending_ol' => ['pending_ol', 'pending_offer_letter'],
+            ];
+
+            if (isset($statusAliasMap[$status])) {
+                $q->whereIn('status', $statusAliasMap[$status]);
+            } elseif ($status === 'visa_result') {
+                $q->where(function ($sub) {
+                    $sub->where('visa_status', 'pending')
+                        ->orWhereIn('status', ['visa_result', 'pending_visa_result'])
+                        ->orWhereHas('itemStatuses', function ($iq) {
+                            $iq->where('is_checked', true)
+                                ->whereHas('settingItem', fn ($sq) => $sq->whereIn('type', ['status', 'tracking'])->whereIn('code', ['visa_result', 'pending_visa_result']));
+                        });
+                });
+            } else {
+                $q->where(function ($sub) use ($status) {
+                    $sub->where('status', $status)
+                        ->orWhereHas('itemStatuses', function ($iq) use ($status) {
+                            $iq->where('is_checked', true)
+                                ->whereHas('settingItem', fn ($sq) => $sq->where('type', 'status')->where('code', $status));
+                        });
+                });
+            }
+        };
+
+        $applyTrackingFilter = function ($q) use ($trackingStatus) {
+            match ($trackingStatus) {
+                'pending_application' => $q->whereIn('status', ['pending', 'pending_application']),
+                'pending_offer_letter' => $q->where(fn ($sub) => $sub->where('offer_letter_received', false)->orWhereNull('offer_letter_received')),
+                'pending_invitation' => $q->where(fn ($sub) => $sub->where('invitation', false)->orWhereNull('invitation')),
+                'pending_slot' => $q->where(fn ($sub) => $sub->where('vfs_appointment', false)->orWhereNull('vfs_appointment')),
+                'pending_submission' => $q->where(fn ($sub) => $sub->where('file_submission', false)->orWhereNull('file_submission')),
+                'pending_interview' => $q->where(fn ($sub) => $sub->where('interview', false)->orWhereNull('interview')),
+                'docs_correction' => $q->whereIn('status', ['need_revision', 'documents_correction']),
+                'visa_result' => $q->where(function ($sub) {
+                    $sub->where('visa_status', 'pending')
+                        ->orWhereIn('status', ['visa_result', 'pending_visa_result'])
+                        ->orWhereHas('itemStatuses', function ($iq) {
+                            $iq->where('is_checked', true)
+                                ->whereHas('settingItem', fn ($sq) => $sq->whereIn('type', ['status', 'tracking'])->whereIn('code', ['visa_result', 'pending_visa_result']));
+                        });
+                }),
+                'file_withdraw' => $q->where(fn ($sub) => $sub->whereIn('status', ['withdrawn', 'file_withdrawn'])->orWhere('final_status', 'cancelled')),
+                default => $q->whereHas('itemStatuses', function ($iq) use ($trackingStatus) {
+                    $iq->where('is_checked', true)
+                        ->whereHas('settingItem', fn ($sq) => $sq->where('type', 'tracking')->where('code', $trackingStatus));
+                }),
+            };
+        };
+
+        // Match either status OR tracking_status when both are provided
+        if ($status !== '' && $trackingStatus !== '') {
+            $query->where(function ($q) use ($applyStatusFilter, $applyTrackingFilter) {
+                $q->where($applyStatusFilter)
+                    ->orWhere($applyTrackingFilter);
+            });
+        } elseif ($status !== '') {
+            $applyStatusFilter($query);
+        } elseif ($trackingStatus !== '') {
+            $applyTrackingFilter($query);
         }
 
         if ($request->has('offer_letter')) {
@@ -73,24 +144,7 @@ class ApplicationApiController extends BaseApiController
             $query->where('final_payment_status', $request->boolean('final_payment'));
         }
 
-        // Dynamic / mobile-friendly tracking_status filter
-        if ($trackingStatus = strtolower(trim((string) $request->get('tracking_status')))) {
-            match ($trackingStatus) {
-                'pending_application' => $query->whereIn('status', ['pending', 'pending_application']),
-                'pending_offer_letter' => $query->where(fn ($q) => $q->where('offer_letter_received', false)->orWhereNull('offer_letter_received')),
-                'pending_invitation' => $query->where(fn ($q) => $q->where('invitation', false)->orWhereNull('invitation')),
-                'pending_slot' => $query->where(fn ($q) => $q->where('vfs_appointment', false)->orWhereNull('vfs_appointment')),
-                'pending_submission' => $query->where(fn ($q) => $q->where('file_submission', false)->orWhereNull('file_submission')),
-                'pending_interview' => $query->where(fn ($q) => $q->where('interview', false)->orWhereNull('interview')),
-                'docs_correction' => $query->whereIn('status', ['need_revision', 'documents_correction']),
-                'visa_result' => $query->where('visa_status', 'pending'),
-                'file_withdraw' => $query->where(fn ($q) => $q->whereIn('status', ['withdrawn', 'file_withdrawn'])->orWhere('final_status', 'cancelled')),
-                default => $query->whereHas('itemStatuses', function ($q) use ($trackingStatus) {
-                    $q->where('is_checked', true)
-                        ->whereHas('settingItem', fn ($sq) => $sq->where('type', 'tracking')->where('code', $trackingStatus));
-                }),
-            };
-        }
+
 
         // Dynamic / mobile-friendly payment_status filter (+ optional payment_state=paid|pending, default paid)
         if ($paymentStatus = strtolower(trim((string) $request->get('payment_status')))) {

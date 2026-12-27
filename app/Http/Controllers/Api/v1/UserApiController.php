@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Validator;
 class UserApiController extends BaseApiController
 {
     /**
-     * List all users with filtering and pagination.
+     * List all users with filtering (no pagination).
      */
     public function index(Request $request): JsonResponse
     {
@@ -53,16 +53,21 @@ class UserApiController extends BaseApiController
             $query->where('designation', $designation);
         }
 
-        $perPage = max(1, min(100, (int) $request->get('per_page', 15)));
-        $users = $query->paginate($perPage);
-
-        // Map items to include computed is_active status
-        $users->getCollection()->transform(function ($u) {
+        $users = $query->get()->map(function ($u) {
             $u->is_active = is_null($u->suspended_at);
             return $u;
         });
 
-        return $this->sendPaginated($users, 'Users retrieved successfully.');
+        $total = $users->count();
+
+        return $this->sendResponse($users, 'Users retrieved successfully.', 200, [
+            'current_page' => 1,
+            'last_page' => 1,
+            'per_page' => $total,
+            'total' => $total,
+            'from' => $total > 0 ? 1 : null,
+            'to' => $total > 0 ? $total : null,
+        ]);
     }
 
     /**

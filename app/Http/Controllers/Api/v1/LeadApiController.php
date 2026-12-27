@@ -67,6 +67,10 @@ class LeadApiController extends BaseApiController
             $query->whereNotNull('next_follow_up_at');
         }
 
+        if ($excludeStatus = $request->get('exclude_status')) {
+            $query->where('status', '!=', $excludeStatus);
+        }
+
         $dateType = in_array($request->input('date_type'), ['created_at', 'next_follow_up_at', 'last_contacted_at', 'office_visit_date', 'converted_at'])
             ? $request->input('date_type')
             : 'created_at';
