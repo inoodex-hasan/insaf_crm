@@ -256,8 +256,11 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                         </svg>
                     </div>
-                    <div class="text-2xl font-bold text-slate-900 dark:text-white" style="margin-top: 8px; line-height: 1.2;">
-                        {{ number_format($c['count']) }}
+                    <div class="text-sm font-semibold text-primary dark:text-primary" style="margin-top: 8px; line-height: 1.4;">
+                        Tap to Show Details
+                    </div>
+                    <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">
+                        View pending stages
                     </div>
                 </div>
 

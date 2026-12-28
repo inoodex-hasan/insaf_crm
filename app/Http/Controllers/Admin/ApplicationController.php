@@ -33,9 +33,9 @@ class ApplicationController extends Controller
             $query->where('status', $status);
         }
 
-        // Offer Letter filter
-        if ($offerLetter = $request->get('offer_letter')) {
-            $query->where('offer_letter_received', $offerLetter === '1');
+        // Offer Letter filter (use filled() so '0' is not treated as falsy)
+        if ($request->filled('offer_letter')) {
+            $query->where('offer_letter_received', $request->boolean('offer_letter'));
         }
 
         // Visa Status filter
@@ -49,18 +49,42 @@ class ApplicationController extends Controller
         }
 
         // Security Deposit filter
-        if ($securityDeposit = $request->get('security_deposit')) {
-            $query->where('security_deposit_status', $securityDeposit === '1');
+        if ($request->filled('security_deposit')) {
+            $query->where('security_deposit_status', $request->boolean('security_deposit'));
         }
 
         // CVU Fee filter
-        if ($cvuFee = $request->get('cvu_fee')) {
-            $query->where('cvu_fee_status', $cvuFee === '1');
+        if ($request->filled('cvu_fee')) {
+            $query->where('cvu_fee_status', $request->boolean('cvu_fee'));
         }
 
         // Final Payment filter
-        if ($finalPayment = $request->get('final_payment')) {
-            $query->where('final_payment_status', $finalPayment === '1');
+        if ($request->filled('final_payment')) {
+            $query->where('final_payment_status', $request->boolean('final_payment'));
+        }
+
+        // Dynamic tracking_status filter (matches Pending Processing dashboard breakdown links)
+        if ($trackingStatus = strtolower(trim((string) $request->get('tracking_status')))) {
+            $closedStatuses = ['withdrawn', 'file_withdrawn', 'rejected', 'successfully_completed'];
+            $pendingCheckbox = fn (string $column) => $query
+                ->whereNotIn('status', $closedStatuses)
+                ->where(fn ($sub) => $sub->where($column, false)->orWhereNull($column));
+
+            match ($trackingStatus) {
+                'pending_application' => $query->whereNotIn('status', $closedStatuses)->whereIn('status', ['pending', 'pending_application']),
+                'pending_offer_letter' => $pendingCheckbox('offer_letter_received'),
+                'pending_invitation' => $pendingCheckbox('invitation'),
+                'pending_slot' => $pendingCheckbox('vfs_appointment'),
+                'pending_submission' => $pendingCheckbox('file_submission'),
+                'pending_interview' => $pendingCheckbox('interview'),
+                'docs_correction' => $query->whereIn('status', ['need_revision', 'documents_correction']),
+                'visa_result' => $query->where('visa_status', 'pending'),
+                'file_withdraw' => $query->where(fn ($sub) => $sub->whereIn('status', ['withdrawn', 'file_withdrawn'])->orWhere('final_status', 'cancelled')),
+                default => $query->whereHas('itemStatuses', function ($iq) use ($trackingStatus) {
+                    $iq->where('is_checked', true)
+                        ->whereHas('settingItem', fn ($sq) => $sq->where('type', 'tracking')->where('code', $trackingStatus));
+                }),
+            };
         }
 
         // Date Range filter (created_at or updated_at)
@@ -72,6 +96,25 @@ class ApplicationController extends Controller
         }
         if ($request->filled('to_date')) {
             $query->whereDate($dateType, '<=', $request->input('to_date'));
+        }
+        if (!$request->filled('from_date') && !$request->filled('to_date') && $request->filled('year')) {
+            $query->whereYear('applications.created_at', (int) $request->input('year'));
+        }
+
+        // Country filter (matches dashboard pipeline widget)
+        if ($countryId = $request->get('country_id')) {
+            $query->where(function ($q) use ($countryId) {
+                $q->whereHas('student', fn ($sq) => $sq->where('country_id', $countryId))
+                  ->orWhereHas('university', fn ($uq) => $uq->where('country_id', $countryId));
+            });
+        }
+
+        // Intake filter (matches dashboard pipeline widget)
+        if ($intakeFilter = trim((string) $request->get('intake'))) {
+            $query->where(function ($q) use ($intakeFilter) {
+                $q->where('course_intake_id', $intakeFilter)
+                  ->orWhereHas('intake', fn ($iq) => $iq->where('intake_name', $intakeFilter));
+            });
         }
 
         // Filter by creator / collector

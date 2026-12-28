@@ -45,6 +45,22 @@ class DashboardController extends Controller
                         $endDate = null;
                     }
                 }
+            } elseif (count($parts) === 1 && trim($parts[0]) !== '') {
+                $single = trim($parts[0]);
+                try {
+                    $parsed = Carbon::createFromFormat('d/m/Y', $single);
+                    $startDate = $parsed->copy()->startOfDay();
+                    $endDate = $parsed->copy()->endOfDay();
+                } catch (\Throwable $e) {
+                    try {
+                        $parsed = Carbon::parse($single);
+                        $startDate = $parsed->copy()->startOfDay();
+                        $endDate = $parsed->copy()->endOfDay();
+                    } catch (\Throwable $e2) {
+                        $startDate = null;
+                        $endDate = null;
+                    }
+                }
             }
         }
 
@@ -92,6 +108,13 @@ class DashboardController extends Controller
                   ->orWhere('security_deposit_status', true)
                   ->orWhere('cvu_fee_status', true)
                   ->orWhere('admission_fee_status', true)
+                  ->orWhere('emgs_payment_status', true)
+                  ->orWhere('file_opening_fee_status', true)
+                  ->orWhere('application_fee_status', true)
+                  ->orWhere('docs_translation_fee_status', true)
+                  ->orWhere('docs_ready_fee_status', true)
+                  ->orWhere('embassy_fee_status', true)
+                  ->orWhere('others_fee_status', true)
                   ->orWhereHas('payments', fn($p) => $p->where('payment_status', 'completed')->orWhere('amount', '>', 0));
             })->count(),
             'visa_received' => (clone $pipelineBase)->where(function ($q) {
@@ -354,6 +377,8 @@ class DashboardController extends Controller
             'pipelineIntakes',
             'pipelineYears',
             'dateRange',
+            'startDate',
+            'endDate',
             'intakeFilter',
             'yearFilter',
             'countryFilter',

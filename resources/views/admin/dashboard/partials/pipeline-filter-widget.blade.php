@@ -1,4 +1,13 @@
 {{-- Application & Admission Pipeline Intelligence Filter Widget --}}
+@php
+    $pipelineLinkParams = array_filter([
+        'country_id' => $countryFilter ?? null,
+        'intake' => $intakeFilter ?? null,
+        'year' => $yearFilter ?? null,
+        'from_date' => isset($startDate) && $startDate ? $startDate->toDateString() : null,
+        'to_date' => isset($endDate) && $endDate ? $endDate->toDateString() : null,
+    ], fn ($v) => $v !== null && $v !== '');
+@endphp
 <div class="panel p-5 bg-white dark:bg-[#1b2e4b] rounded-xl border border-[#e0e6ed] dark:border-[#1b2e4b] mb-6 shadow-sm">
 
     {{-- Filter Form Toolbar --}}
@@ -122,7 +131,7 @@
                  class="dark:bg-[#1b2e4b] dark:border-[#2e405b]">
                 <div class="py-1 divide-y divide-gray-100 dark:divide-[#2e405b]">
                     {{-- 1. All Applications --}}
-                    <a href="{{ route('admin.applications.index', array_filter(['country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+                    <a href="{{ route('admin.applications.index', $pipelineLinkParams) }}"
                        class="flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#253b5c] transition">
                         <span class="flex items-center gap-2">
                             <span class="h-2 w-2 rounded-full bg-blue-600 inline-block"></span>
@@ -134,7 +143,7 @@
                     </a>
 
                     {{-- 2. Application Pending --}}
-                    <a href="{{ route('admin.applications.index', array_filter(['status' => 'pending', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+                    <a href="{{ route('admin.applications.index', array_merge(['status' => 'pending'], $pipelineLinkParams)) }}"
                        class="flex items-center justify-between px-4 py-2.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#253b5c] transition">
                         <span class="flex items-center gap-2">
                             <span class="h-2 w-2 rounded-full bg-amber-500 inline-block"></span>
@@ -146,7 +155,7 @@
                     </a>
 
                     {{-- 3. Application Applied / Processing --}}
-                    <a href="{{ route('admin.applications.index', array_filter(['status' => 'applied', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+                    <a href="{{ route('admin.applications.index', array_merge(['status' => 'applied'], $pipelineLinkParams)) }}"
                        class="flex items-center justify-between px-4 py-2.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#253b5c] transition">
                         <span class="flex items-center gap-2">
                             <span class="h-2 w-2 rounded-full bg-indigo-500 inline-block"></span>
@@ -158,7 +167,7 @@
                     </a>
 
                     {{-- 4. Application Cancelled / Withdrawn --}}
-                    <a href="{{ route('admin.applications.index', array_filter(['status' => 'cancelled', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+                    <a href="{{ route('admin.applications.index', array_merge(['status' => 'cancelled'], $pipelineLinkParams)) }}"
                        class="flex items-center justify-between px-4 py-2.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#253b5c] transition">
                         <span class="flex items-center gap-2">
                             <span class="h-2 w-2 rounded-full bg-rose-500 inline-block"></span>
@@ -170,7 +179,7 @@
                     </a>
 
                     {{-- 5. Application Rejected --}}
-                    <a href="{{ route('admin.applications.index', array_filter(['status' => 'rejected', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+                    <a href="{{ route('admin.applications.index', array_merge(['status' => 'rejected'], $pipelineLinkParams)) }}"
                        class="flex items-center justify-between px-4 py-2.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#253b5c] transition">
                         <span class="flex items-center gap-2">
                             <span class="h-2 w-2 rounded-full bg-red-600 inline-block"></span>
@@ -218,7 +227,7 @@
                  class="dark:bg-[#1b2e4b] dark:border-[#2e405b]">
                 <div class="py-1 divide-y divide-gray-100 dark:divide-[#2e405b]">
                     {{-- 1. Total Offers --}}
-                    <a href="{{ route('admin.applications.index', array_filter(['offer_letter' => 1, 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+                    <a href="{{ route('admin.applications.index', array_merge(['offer_letter' => 1], $pipelineLinkParams)) }}"
                        class="flex items-center justify-between px-4 py-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-[#253b5c] transition">
                         <span class="flex items-center gap-2">
                             <span class="h-2 w-2 rounded-full bg-blue-600 inline-block"></span>
@@ -230,7 +239,7 @@
                     </a>
 
                     {{-- 2. Offer Letter Received --}}
-                    <a href="{{ route('admin.applications.index', array_filter(['offer_letter' => 1, 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+                    <a href="{{ route('admin.applications.index', array_merge(['offer_letter' => 1], $pipelineLinkParams)) }}"
                        class="flex items-center justify-between px-4 py-2.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#253b5c] transition">
                         <span class="flex items-center gap-2">
                             <span class="h-2 w-2 rounded-full bg-emerald-500 inline-block"></span>
@@ -242,7 +251,7 @@
                     </a>
 
                     {{-- 3. Conditional Offer --}}
-                    <a href="{{ route('admin.applications.index', array_filter(['status' => 'conditional_offer', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+                    <a href="{{ route('admin.applications.index', array_merge(['status' => 'conditional_offer'], $pipelineLinkParams)) }}"
                        class="flex items-center justify-between px-4 py-2.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#253b5c] transition">
                         <span class="flex items-center gap-2">
                             <span class="h-2 w-2 rounded-full bg-amber-500 inline-block"></span>
@@ -254,7 +263,7 @@
                     </a>
 
                     {{-- 4. Unconditional Offer --}}
-                    <a href="{{ route('admin.applications.index', array_filter(['status' => 'unconditional_offer', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+                    <a href="{{ route('admin.applications.index', array_merge(['status' => 'unconditional_offer'], $pipelineLinkParams)) }}"
                        class="flex items-center justify-between px-4 py-2.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#253b5c] transition">
                         <span class="flex items-center gap-2">
                             <span class="h-2 w-2 rounded-full bg-teal-500 inline-block"></span>
@@ -266,7 +275,7 @@
                     </a>
 
                     {{-- 5. Offer Pending / Waiting --}}
-                    <a href="{{ route('admin.applications.index', array_filter(['status' => 'pending', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+                    <a href="{{ route('admin.applications.index', array_merge(['status' => 'pending'], $pipelineLinkParams)) }}"
                        class="flex items-center justify-between px-4 py-2.5 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#253b5c] transition">
                         <span class="flex items-center gap-2">
                             <span class="h-2 w-2 rounded-full bg-gray-400 inline-block"></span>
@@ -281,7 +290,7 @@
         </div>
 
         {{-- Card 3: Payments (Green Left Border) --}}
-        <a href="{{ route('admin.applications.index', array_filter(['final_payment' => 1, 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+        <a href="{{ route('admin.applications.index', array_merge(['final_payment' => 1], $pipelineLinkParams)) }}"
            class="group transition hover:-translate-y-0.5 hover:shadow-md"
            style="display: block; background: #ffffff; border-radius: 8px; border: 1px solid #e0e6ed; border-left: 4px solid #16a34a; padding: 14px 18px; text-decoration: none;">
             <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -295,7 +304,7 @@
         </a>
 
         {{-- Card 4: Visa Received (Green Left Border) --}}
-        <a href="{{ route('admin.applications.index', array_filter(['visa_status' => 'approved', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+        <a href="{{ route('admin.applications.index', array_merge(['visa_status' => 'approved'], $pipelineLinkParams)) }}"
            class="group transition hover:-translate-y-0.5 hover:shadow-md"
            style="display: block; background: #ffffff; border-radius: 8px; border: 1px solid #e0e6ed; border-left: 4px solid #16a34a; padding: 14px 18px; text-decoration: none;">
             <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -309,7 +318,7 @@
         </a>
 
         {{-- Card 5: Visa Rejected (Red Left Border) --}}
-        <a href="{{ route('admin.applications.index', array_filter(['visa_status' => 'rejected', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+        <a href="{{ route('admin.applications.index', array_merge(['visa_status' => 'rejected'], $pipelineLinkParams)) }}"
            class="group transition hover:-translate-y-0.5 hover:shadow-md"
            style="display: block; background: #ffffff; border-radius: 8px; border: 1px solid #e0e6ed; border-left: 4px solid #dc2626; padding: 14px 18px; text-decoration: none;">
             <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -323,7 +332,7 @@
         </a>
 
         {{-- Card 6: Non-Enrolment (Orange Left Border) --}}
-        <a href="{{ route('admin.applications.index', array_filter(['status' => 'withdrawn', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+        <a href="{{ route('admin.applications.index', array_merge(['status' => 'withdrawn'], $pipelineLinkParams)) }}"
            class="group transition hover:-translate-y-0.5 hover:shadow-md"
            style="display: block; background: #ffffff; border-radius: 8px; border: 1px solid #e0e6ed; border-left: 4px solid #f59e0b; padding: 14px 18px; text-decoration: none;">
             <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -337,7 +346,7 @@
         </a>
 
         {{-- Card 7: Deferrals (Orange Left Border) --}}
-        <a href="{{ route('admin.applications.index', array_filter(['status' => 'deferred', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+        <a href="{{ route('admin.applications.index', array_merge(['status' => 'deferred'], $pipelineLinkParams)) }}"
            class="group transition hover:-translate-y-0.5 hover:shadow-md"
            style="display: block; background: #ffffff; border-radius: 8px; border: 1px solid #e0e6ed; border-left: 4px solid #f59e0b; padding: 14px 18px; text-decoration: none;">
             <div style="display: flex; align-items: center; justify-content: space-between;">
@@ -351,7 +360,7 @@
         </a>
 
         {{-- Card 8: Pending from Partner (Yellow Left Border) --}}
-        <a href="{{ route('admin.applications.index', array_filter(['status' => 'pending', 'country_id' => $countryFilter, 'intake' => $intakeFilter, 'year' => $yearFilter])) }}"
+        <a href="{{ route('admin.applications.index', array_merge(['status' => 'pending'], $pipelineLinkParams)) }}"
            class="group transition hover:-translate-y-0.5 hover:shadow-md"
            style="display: block; background: #ffffff; border-radius: 8px; border: 1px solid #e0e6ed; border-left: 4px solid #eab308; padding: 14px 18px; text-decoration: none;">
             <div style="display: flex; align-items: center; justify-content: space-between;">

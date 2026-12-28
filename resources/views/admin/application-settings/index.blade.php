@@ -40,19 +40,19 @@
         <div class="panel mb-5">
             <form method="GET" action="{{ route('admin.application-settings.index') }}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
                 <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                    <a href="{{ route('admin.application-settings.index', ['type' => 'all', 'country_id' => $countryId]) }}"
+                    <a href="{{ route('admin.application-settings.index', ['type' => 'all', 'country_id' => $countryId, 'search' => $search]) }}"
                        class="btn btn-sm {{ $type === 'all' ? 'btn-primary' : 'btn-outline-primary' }}">
                         All ({{ $counts['all'] }})
                     </a>
-                    <a href="{{ route('admin.application-settings.index', ['type' => 'status', 'country_id' => $countryId]) }}"
+                    <a href="{{ route('admin.application-settings.index', ['type' => 'status', 'country_id' => $countryId, 'search' => $search]) }}"
                        class="btn btn-sm {{ $type === 'status' ? 'btn-primary' : 'btn-outline-primary' }}">
                         Status ({{ $counts['status'] }})
                     </a>
-                    <a href="{{ route('admin.application-settings.index', ['type' => 'tracking', 'country_id' => $countryId]) }}"
+                    <a href="{{ route('admin.application-settings.index', ['type' => 'tracking', 'country_id' => $countryId, 'search' => $search]) }}"
                        class="btn btn-sm {{ $type === 'tracking' ? 'btn-primary' : 'btn-outline-primary' }}">
                         Tracking ({{ $counts['tracking'] }})
                     </a>
-                    <a href="{{ route('admin.application-settings.index', ['type' => 'payment', 'country_id' => $countryId]) }}"
+                    <a href="{{ route('admin.application-settings.index', ['type' => 'payment', 'country_id' => $countryId, 'search' => $search]) }}"
                        class="btn btn-sm {{ $type === 'payment' ? 'btn-primary' : 'btn-outline-primary' }}">
                         Payment ({{ $counts['payment'] }})
                     </a>
@@ -68,6 +68,19 @@
                         </option>
                     @endforeach
                 </select>
+
+                <div style="display: flex; align-items: center; gap: 6px; margin-left: auto;">
+                    <input type="text"
+                           name="search"
+                           value="{{ $search ?? '' }}"
+                           placeholder="Search name or code..."
+                           class="form-input text-xs"
+                           style="width: 220px; height: 36px; border-radius: 6px;">
+                    <button type="submit" class="btn btn-sm btn-primary" style="height: 36px;">Search</button>
+                    @if(!empty($search) || ($countryId ?? 'all') !== 'all' || ($type ?? 'all') !== 'all')
+                        <a href="{{ route('admin.application-settings.index') }}" class="btn btn-sm btn-outline-danger" style="height: 36px; display: inline-flex; align-items: center;">Reset</a>
+                    @endif
+                </div>
             </form>
         </div>
 

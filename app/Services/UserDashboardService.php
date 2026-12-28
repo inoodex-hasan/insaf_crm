@@ -113,14 +113,17 @@ class UserDashboardService
             })
             ->count();
 
+        // Closed application statuses excluded from pending processing counts
+        $closedAppStatuses = ['withdrawn', 'file_withdrawn', 'rejected', 'successfully_completed'];
+        $openApplicationsQuery = (clone $userApplicationsQuery)->whereNotIn('status', $closedAppStatuses);
+
         // Card 6: OL Pending (Offer Letter Pending) — exclude closed applications
-        $olPendingCount = (clone $userApplicationsQuery)
-            ->whereNotIn('status', ['withdrawn', 'rejected', 'successfully_completed'])
+        $olPendingCount = (clone $openApplicationsQuery)
             ->where(function (Builder $q) {
                 $q->where(function ($sub) {
                     $sub->where(function ($ol) {
                         $ol->whereNull('offer_letter_received')->orWhere('offer_letter_received', false);
-                    })->whereIn('status', ['pending', 'applied', 'submitted', 'under_review']);
+                    })->whereIn('status', ['pending', 'pending_application', 'applied', 'submitted', 'under_review']);
                 })
                 ->orWhereHas('student', function ($sq) {
                     $sq->where('remarks', 'like', '%OL Pending%')
@@ -284,46 +287,46 @@ class UserDashboardService
                     'subtitle' => 'Pending application stages',
                     'icon' => 'file-clock',
                     'color' => 'amber',
-                    'route' => route('admin.applications.index', ['status' => 'pending', 'created_by' => $userId]),
+                    'route' => route('admin.applications.index', ['tracking_status' => 'pending_offer_letter', 'created_by' => $userId]),
                     'breakdown' => array_merge(
                         [
                             [
                                 'label' => 'Pending Visa Result',
-                                'count' => (clone $userApplicationsQuery)->where('visa_status', 'pending')->count(),
+                                'count' => (clone $openApplicationsQuery)->where('visa_status', 'pending')->count(),
                                 'route' => route('admin.applications.index', ['visa_status' => 'pending', 'created_by' => $userId]),
                             ],
                             [
                                 'label' => 'Pending Interview',
-                                'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('interview', false)->orWhereNull('interview'))->count(),
-                                'route' => route('admin.applications.index', ['created_by' => $userId]),
+                                'count' => (clone $openApplicationsQuery)->where(fn ($q) => $q->where('interview', false)->orWhereNull('interview'))->count(),
+                                'route' => route('admin.applications.index', ['tracking_status' => 'pending_interview', 'created_by' => $userId]),
                             ],
                             [
                                 'label' => 'Pending Embassy Submission',
-                                'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('file_submission', false)->orWhereNull('file_submission'))->count(),
-                                'route' => route('admin.applications.index', ['created_by' => $userId]),
+                                'count' => (clone $openApplicationsQuery)->where(fn ($q) => $q->where('file_submission', false)->orWhereNull('file_submission'))->count(),
+                                'route' => route('admin.applications.index', ['tracking_status' => 'pending_submission', 'created_by' => $userId]),
                             ],
                             [
                                 'label' => 'Pending Slot',
-                                'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('vfs_appointment', false)->orWhereNull('vfs_appointment'))->count(),
-                                'route' => route('admin.applications.index', ['created_by' => $userId]),
+                                'count' => (clone $openApplicationsQuery)->where(fn ($q) => $q->where('vfs_appointment', false)->orWhereNull('vfs_appointment'))->count(),
+                                'route' => route('admin.applications.index', ['tracking_status' => 'pending_slot', 'created_by' => $userId]),
                             ],
                             [
                                 'label' => 'Pending Invitation',
-                                'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('invitation', false)->orWhereNull('invitation'))->count(),
-                                'route' => route('admin.applications.index', ['created_by' => $userId]),
+                                'count' => (clone $openApplicationsQuery)->where(fn ($q) => $q->where('invitation', false)->orWhereNull('invitation'))->count(),
+                                'route' => route('admin.applications.index', ['tracking_status' => 'pending_invitation', 'created_by' => $userId]),
                             ],
                             [
                                 'label' => 'Pending OL',
-                                'count' => (clone $userApplicationsQuery)->where(fn ($q) => $q->where('offer_letter_received', false)->orWhereNull('offer_letter_received'))->count(),
-                                'route' => route('admin.applications.index', ['offer_letter' => '0', 'created_by' => $userId]),
+                                'count' => (clone $openApplicationsQuery)->where(fn ($q) => $q->where('offer_letter_received', false)->orWhereNull('offer_letter_received'))->count(),
+                                'route' => route('admin.applications.index', ['tracking_status' => 'pending_offer_letter', 'created_by' => $userId]),
                             ],
                             [
                                 'label' => 'Pending Application',
-                                'count' => (clone $userApplicationsQuery)->where('status', 'pending')->count(),
-                                'route' => route('admin.applications.index', ['status' => 'pending', 'created_by' => $userId]),
+                                'count' => (clone $openApplicationsQuery)->whereIn('status', ['pending', 'pending_application'])->count(),
+                                'route' => route('admin.applications.index', ['tracking_status' => 'pending_application', 'created_by' => $userId]),
                             ],
                         ],
-                        $this->buildCustomPendingTrackingBreakdown($userApplicationsQuery, $userId)
+                        $this->buildCustomPendingTrackingBreakdown($openApplicationsQuery, $userId)
                     ),
                 ],
                 'final_files' => [

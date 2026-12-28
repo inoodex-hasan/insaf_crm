@@ -16,6 +16,7 @@ class ApplicationSettingItemController extends Controller
     {
         $type = $request->query('type', 'all');
         $countryId = $request->query('country_id', 'all');
+        $search = trim((string) $request->query('search'));
 
         $countries = Country::orderBy('name')->get(['id', 'name']);
 
@@ -34,6 +35,13 @@ class ApplicationSettingItemController extends Controller
             $query->where('country_id', (int) $countryId);
         }
 
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%");
+            });
+        }
+
         $items = $query->get();
 
         $counts = [
@@ -48,6 +56,7 @@ class ApplicationSettingItemController extends Controller
             'countries',
             'type',
             'countryId',
+            'search',
             'counts'
         ));
     }
