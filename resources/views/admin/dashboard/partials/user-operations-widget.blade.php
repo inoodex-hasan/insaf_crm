@@ -252,15 +252,18 @@
                         <span class="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">
                             Pending Processing
                         </span>
-                        <svg class="h-4 w-4 text-slate-400 transition-transform shrink-0" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                        </svg>
+                        <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                            <span style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; white-space: nowrap;">
+                                All Time
+                            </span>
+                            <svg class="h-4 w-4 text-slate-400 transition-transform shrink-0" :class="open ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                            </svg>
+                        </div>
                     </div>
-                    <div class="text-sm font-semibold text-primary dark:text-primary" style="margin-top: 8px; line-height: 1.4;">
-                        Tap to Show Details
-                    </div>
+                    <div style="margin-top: 8px; line-height: 1.4;">&nbsp;</div>
                     <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">
-                        View pending stages
+                        Click to Show Details
                     </div>
                 </div>
 
@@ -338,15 +341,20 @@
                     <span class="text-sm font-semibold text-slate-700 dark:text-slate-200 group-hover:text-primary transition truncate">
                         Active Students
                     </span>
-                    <svg class="h-4 w-4 text-slate-400 group-hover:text-primary transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
-                    </svg>
+                    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+                        <span style="font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; white-space: nowrap;">
+                            All Time
+                        </span>
+                        <svg class="h-4 w-4 text-slate-400 group-hover:text-primary transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                        </svg>
+                    </div>
                 </div>
                 <div class="text-2xl font-bold text-slate-900 dark:text-white" style="margin-top: 8px; line-height: 1.2;">
                     {{ number_format($c['count']) }}
                 </div>
                 <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 flex items-center justify-between">
-                    <span class="truncate">{{ $c['title'] }}</span>
+                    <span class="truncate">{{ $c['title'] }} (all time)</span>
                     <span class="opacity-0 group-hover:opacity-100 transition text-primary font-bold">&rarr;</span>
                 </div>
             </a>
