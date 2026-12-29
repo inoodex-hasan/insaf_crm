@@ -222,6 +222,11 @@ class ApplicationApiController extends BaseApiController
             $query->whereDate($dateType, '<=', $toDate);
         }
 
+        // Strict application creator filter (matches only applications.created_by)
+        if ($appCreatorId = $request->get('app_created_by')) {
+            $query->where('applications.created_by', $appCreatorId);
+        }
+
         // Filter by creator / collector
         if ($creatorId = $request->get('created_by', $request->get('collected_by'))) {
             $query->where(function ($q) use ($creatorId) {
