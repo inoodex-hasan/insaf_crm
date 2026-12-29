@@ -78,12 +78,18 @@ class ApplicationController extends Controller
                 'pending_submission' => $pendingCheckbox('file_submission'),
                 'pending_interview' => $pendingCheckbox('interview'),
                 'docs_correction' => $query->whereIn('status', ['need_revision', 'documents_correction']),
-                'visa_result' => $query->where('visa_status', 'pending'),
+                'visa_result' => $query->whereNotIn('status', $closedStatuses)->where('visa_status', 'pending'),
                 'file_withdraw' => $query->where(fn ($sub) => $sub->whereIn('status', ['withdrawn', 'file_withdrawn'])->orWhere('final_status', 'cancelled')),
-                default => $query->whereHas('itemStatuses', function ($iq) use ($trackingStatus) {
-                    $iq->where('is_checked', true)
-                        ->whereHas('settingItem', fn ($sq) => $sq->where('type', 'tracking')->where('code', $trackingStatus));
-                }),
+                default => str_starts_with($trackingStatus, 'pending_')
+                    ? $query->whereNotIn('status', $closedStatuses)->whereDoesntHave('itemStatuses', function ($iq) use ($trackingStatus) {
+                        $itemCode = substr($trackingStatus, 8);
+                        $iq->where('is_checked', true)
+                            ->whereHas('settingItem', fn ($sq) => $sq->where('type', 'tracking')->where('code', $itemCode));
+                    })
+                    : $query->whereHas('itemStatuses', function ($iq) use ($trackingStatus) {
+                        $iq->where('is_checked', true)
+                            ->whereHas('settingItem', fn ($sq) => $sq->where('type', 'tracking')->where('code', $trackingStatus));
+                    }),
             };
         }
 
@@ -115,6 +121,11 @@ class ApplicationController extends Controller
                 $q->where('course_intake_id', $intakeFilter)
                   ->orWhereHas('intake', fn ($iq) => $iq->where('intake_name', $intakeFilter));
             });
+        }
+
+        // Strict application creator filter (used by Dashboard Pending Processing card links)
+        if ($appCreatorId = $request->get('app_created_by')) {
+            $query->where('applications.created_by', $appCreatorId);
         }
 
         // Filter by creator / collector
