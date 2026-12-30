@@ -255,6 +255,34 @@
                     <input type="file" name="documents[]" id="documents" class="form-input" multiple />
                     <span class="text-xs text-white-dark">Multiple documents can be uploaded (PDF, DOC, JPG, PNG). Max 10MB per file.</span>
                     @error('documents.*') <span class="text-danger text-sm">{{ $message }}</span> @enderror
+
+                    @if (!empty($student->documents) && count($student->documents) > 0)
+                        <div class="mt-3 space-y-2">
+                            <p class="text-xs font-semibold text-white-dark uppercase">Existing Documents (check to remove on Update)</p>
+                            @foreach ($student->documents as $index => $doc)
+                                @php
+                                    $docPath = $doc['path'] ?? null;
+                                    $docName = $doc['name'] ?? 'Document';
+                                    $docExists = $docPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($docPath);
+                                @endphp
+                                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white-light bg-gray-50 px-3 py-2 dark:border-[#1b2e4b] dark:bg-black/20">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="text-sm font-medium break-words">{{ $docName }}</span>
+                                        @if ($docExists)
+                                            <a href="{{ route('preview-file', ['path' => $docPath]) }}" target="_blank"
+                                                class="text-xs text-primary hover:underline font-semibold whitespace-nowrap">Show</a>
+                                        @else
+                                            <span class="badge bg-danger/15 text-danger text-xs whitespace-nowrap">Missing on server</span>
+                                        @endif
+                                    </div>
+                                    <label class="inline-flex items-center gap-1.5 cursor-pointer mb-0 text-xs font-semibold text-danger whitespace-nowrap">
+                                        <input type="checkbox" name="delete_documents[]" value="{{ $index }}" class="form-checkbox text-danger" />
+                                        Remove
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
 
                 <div class="form-group md:col-span-2">
@@ -262,6 +290,34 @@
                     <input type="file" name="translation_documents[]" id="translation_documents" class="form-input" multiple />
                     <span class="text-xs text-white-dark">Multiple translation documents can be uploaded (PDF, DOC, JPG, PNG). Max 10MB per file.</span>
                     @error('translation_documents.*') <span class="text-danger text-sm">{{ $message }}</span> @enderror
+
+                    @if (!empty($student->translation_documents) && count($student->translation_documents) > 0)
+                        <div class="mt-3 space-y-2">
+                            <p class="text-xs font-semibold text-white-dark uppercase">Existing Translation Documents (check to remove on Update)</p>
+                            @foreach ($student->translation_documents as $index => $doc)
+                                @php
+                                    $docPath = $doc['path'] ?? null;
+                                    $docName = $doc['name'] ?? 'Document';
+                                    $docExists = $docPath && \Illuminate\Support\Facades\Storage::disk('public')->exists($docPath);
+                                @endphp
+                                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white-light bg-gray-50 px-3 py-2 dark:border-[#1b2e4b] dark:bg-black/20">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <span class="text-sm font-medium break-words">{{ $docName }}</span>
+                                        @if ($docExists)
+                                            <a href="{{ route('preview-file', ['path' => $docPath]) }}" target="_blank"
+                                                class="text-xs text-primary hover:underline font-semibold whitespace-nowrap">Show</a>
+                                        @else
+                                            <span class="badge bg-danger/15 text-danger text-xs whitespace-nowrap">Missing on server</span>
+                                        @endif
+                                    </div>
+                                    <label class="inline-flex items-center gap-1.5 cursor-pointer mb-0 text-xs font-semibold text-danger whitespace-nowrap">
+                                        <input type="checkbox" name="delete_translation_documents[]" value="{{ $index }}" class="form-checkbox text-danger" />
+                                        Remove
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             </div>
 
