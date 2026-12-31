@@ -28,6 +28,15 @@
     <div class="panel mt-6">
         <div class="mb-5">
             <form action="{{ route('admin.marketing.leads.index') }}" method="GET" style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+                @if(request()->filled('consultant_id'))
+                    <input type="hidden" name="consultant_id" value="{{ request('consultant_id') }}">
+                @endif
+                @if(request()->filled('has_follow_up'))
+                    <input type="hidden" name="has_follow_up" value="{{ request('has_follow_up') }}">
+                @endif
+                @if(request()->filled('exclude_status'))
+                    <input type="hidden" name="exclude_status" value="{{ request('exclude_status') }}">
+                @endif
                 
                 <!-- Toolbar: KPI summary & Quick Search / Primary Filters -->
                 <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; width: 100%; border-bottom: 1px solid #e0e6ed; padding-bottom: 16px; margin-bottom: 12px;" class="dark:border-[#1b2e4b]">
@@ -58,7 +67,7 @@
                             <option value="">All Statuses</option>
                             <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
                             <option value="contacted" {{ request('status') == 'contacted' ? 'selected' : '' }}>Contacted</option>
-                            <option value="office_visit" {{ request('status') == 'office_visit' ? 'selected' : '' }}>Office Visit</option>
+                            <option value="office_visit" {{ request('status') == 'office_visit' ? 'selected' : '' }}>Make Appointment</option>
                             <option value="office_visited" {{ request('status') == 'office_visited' ? 'selected' : '' }}>Office Visited</option>
                             <option value="converted" {{ request('status') == 'converted' ? 'selected' : '' }}>Converted</option>
                             <option value="lost" {{ request('status') == 'lost' ? 'selected' : '' }}>Lost</option>
@@ -99,7 +108,7 @@
                             </button>
                         </div>
 
-                        @if(request('search') || request('status') || request('source') || request('priority') || request('collected_by') || request('from_date') || request('to_date'))
+                        @if(request('search') || request('status') || request('source') || request('priority') || request('collected_by') || request('consultant_id') || request('has_follow_up') || request('exclude_status') || request('from_date') || request('to_date'))
                             <a href="{{ route('admin.marketing.leads.index') }}" class="btn btn-outline-danger btn-sm text-xs" style="height: 36px; display: inline-flex; align-items: center;">Reset</a>
                         @endif
                     </div>
@@ -108,9 +117,12 @@
                 <!-- Secondary Row: Date Range Filter -->
                 <div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
                     <span class="text-xs text-gray-500 font-medium">Date Filter:</span>
-                    <select name="date_type" class="form-select text-xs" style="height: 34px; width: 130px; border-radius: 6px;">
+                    <select name="date_type" class="form-select text-xs" style="height: 34px; width: 155px; border-radius: 6px;">
                         <option value="created_at" {{ request('date_type', 'created_at') == 'created_at' ? 'selected' : '' }}>Created Date</option>
                         <option value="next_follow_up_at" {{ request('date_type') == 'next_follow_up_at' ? 'selected' : '' }}>Follow-up Date</option>
+                        <option value="last_contacted_at" {{ request('date_type') == 'last_contacted_at' ? 'selected' : '' }}>Last Contacted Date</option>
+                        <option value="office_visit_date" {{ request('date_type') == 'office_visit_date' ? 'selected' : '' }}>Appointment Date</option>
+                        <option value="converted_at" {{ request('date_type') == 'converted_at' ? 'selected' : '' }}>Converted Date</option>
                     </select>
                     <input type="date" name="from_date" value="{{ request('from_date', request('created_from', request('follow_up_from'))) }}" class="form-input text-xs" style="height: 34px; width: 140px; border-radius: 6px;" title="From Date">
                     <span class="text-xs text-gray-400">to</span>

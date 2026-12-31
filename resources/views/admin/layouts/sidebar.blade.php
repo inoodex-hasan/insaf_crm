@@ -670,6 +670,7 @@
                         <li><a href="{{ route('tyro-dashboard.users.index') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726]">Users</a></li>
                         <li><a href="{{ route('tyro-dashboard.roles.index') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726]">Roles</a></li>
                         <li><a href="{{ route('tyro-dashboard.privileges.index') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726]">Privileges</a></li>
+                        <li><a href="{{ route('admin.mobile-menus.index') }}" class="block rounded-md px-3 py-2 text-sm hover:bg-white hover:shadow-sm dark:hover:bg-[#0e1726]">Mobile Menu Access</a></li>
                     </ul>
                 </li>
 

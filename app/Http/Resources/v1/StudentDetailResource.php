@@ -26,25 +26,43 @@ class StudentDetailResource extends JsonResource
             : null;
 
         // Build document URLs safely
+        $formatDoc = function (array $doc, string $defaultName): array {
+            $path = $doc['path'] ?? '';
+            $name = $doc['name'] ?? $defaultName;
+            $ext = strtolower(pathinfo($path ?: $name, PATHINFO_EXTENSION));
+            $mimeMap = [
+                'pdf' => 'application/pdf',
+                'doc' => 'application/msword',
+                'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'jpg' => 'image/jpeg',
+                'jpeg' => 'image/jpeg',
+                'png' => 'image/png',
+            ];
+
+            return [
+                'name' => $name,
+                'path' => $path,
+                'url' => !empty($path) ? Storage::disk('public')->url($path) : null,
+                'file_type' => $ext !== '' ? $ext : null,
+                'mime_type' => $mimeMap[$ext] ?? ($ext !== '' ? 'application/octet-stream' : null),
+            ];
+        };
+
         $formattedDocuments = [];
         if (!empty($this->documents) && is_array($this->documents)) {
             foreach ($this->documents as $doc) {
-                $formattedDocuments[] = [
-                    'name' => $doc['name'] ?? 'Document',
-                    'path' => $doc['path'] ?? '',
-                    'url' => !empty($doc['path']) ? Storage::disk('public')->url($doc['path']) : null,
-                ];
+                if (is_array($doc)) {
+                    $formattedDocuments[] = $formatDoc($doc, 'Document');
+                }
             }
         }
 
         $formattedTranslationDocs = [];
         if (!empty($this->translation_documents) && is_array($this->translation_documents)) {
             foreach ($this->translation_documents as $tdoc) {
-                $formattedTranslationDocs[] = [
-                    'name' => $tdoc['name'] ?? 'Translation Document',
-                    'path' => $tdoc['path'] ?? '',
-                    'url' => !empty($tdoc['path']) ? Storage::disk('public')->url($tdoc['path']) : null,
-                ];
+                if (is_array($tdoc)) {
+                    $formattedTranslationDocs[] = $formatDoc($tdoc, 'Translation Document');
+                }
             }
         }
 

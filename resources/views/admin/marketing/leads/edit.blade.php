@@ -202,7 +202,7 @@
                     <select name="status" id="status" class="form-select" onchange="document.getElementById('office_visit_date_group').style.display = this.value === 'office_visit' ? '' : 'none'">
                         <option value="pending" {{ old('status', $lead->status ?? 'pending') == 'pending' ? 'selected' : '' }}>Pending</option>
                         <option value="contacted" {{ old('status', $lead->status ?? 'pending') == 'contacted' ? 'selected' : '' }}>Contacted</option>
-                        <option value="office_visit" {{ old('status', $lead->status ?? 'pending') == 'office_visit' ? 'selected' : '' }}>Office Visit</option>
+                        <option value="office_visit" {{ old('status', $lead->status ?? 'pending') == 'office_visit' ? 'selected' : '' }}>Make Appointment</option>
                         <option value="office_visited" {{ old('status', $lead->status ?? 'pending') == 'office_visited' ? 'selected' : '' }}>Office Visited</option>
                         <option value="converted" {{ old('status', $lead->status ?? 'pending') == 'converted' ? 'selected' : '' }}>Converted</option>
                         <option value="lost" {{ old('status', $lead->status ?? 'pending') == 'lost' ? 'selected' : '' }}>Lost</option>

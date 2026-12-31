@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\v1;
 
+use App\Models\MobileMenu;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
@@ -35,6 +36,7 @@ class UserResource extends JsonResource
                 ->all(),
             'is_admin' => $roleSlugs->intersect(['admin', 'administrator', 'super-admin', 'superadmin'])->isNotEmpty(),
             'is_active' => is_null($this->suspended_at),
+            'mobile_menus' => MobileMenu::keysForUser($this->resource),
             'profile_photo_url' => $this->profile_photo_path
                 ? Storage::disk('public')->url($this->profile_photo_path)
                 : null,

@@ -89,6 +89,9 @@ Route::prefix('v1')->group(function () {
             Route::post('logout', [AuthController::class, 'logout']);
         });
 
+        // Authenticated user's allowed mobile app menu items
+        Route::get('mobile-menus', [AdminUtilityApiController::class, 'myMobileMenus']);
+
         // User Accounts & Administration
         Route::prefix('users')->group(function () {
             Route::get('roles', [UserApiController::class, 'roles']);
@@ -348,6 +351,8 @@ Route::prefix('v1')->group(function () {
             Route::post('roles', [AdminUtilityApiController::class, 'storeRole']);
             Route::put('roles/{role}', [AdminUtilityApiController::class, 'updateRole']);
             Route::delete('roles/{role}', [AdminUtilityApiController::class, 'destroyRole']);
+            Route::get('roles/{role}/mobile-menus', [AdminUtilityApiController::class, 'roleMobileMenus']);
+            Route::put('roles/{role}/mobile-menus', [AdminUtilityApiController::class, 'updateRoleMobileMenus']);
             Route::get('privileges', [AdminUtilityApiController::class, 'privileges']);
 
             Route::get('currencies', [AdminUtilityApiController::class, 'currencies']);

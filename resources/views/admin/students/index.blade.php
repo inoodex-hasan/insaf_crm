@@ -32,6 +32,11 @@
             </div>
 
             <form action="{{ route('admin.students.index') }}" method="GET" style="display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap;">
+                @foreach(['active_only', 'user_id'] as $hiddenParam)
+                    @if(request()->filled($hiddenParam))
+                        <input type="hidden" name="{{ $hiddenParam }}" value="{{ request($hiddenParam) }}">
+                    @endif
+                @endforeach
                 <select name="stage" class="form-select text-xs" style="height: 36px; width: 125px; border-radius: 6px;" onchange="this.form.submit()">
                     <option value="">All Stages</option>
                     @foreach (['lead', 'counseling', 'payment', 'application', 'offer', 'visa', 'enrolled'] as $stage)
@@ -78,7 +83,7 @@
                     </button>
                 </div>
 
-                @if(request('search') || request('stage') || request('status') || request('collected_by') || request('created_by'))
+                @if(request('search') || request('stage') || request('status') || request('collected_by') || request('created_by') || request('active_only') || request('user_id'))
                     <a href="{{ route('admin.students.index') }}" class="btn btn-outline-danger btn-sm text-xs" style="height: 36px; display: inline-flex; align-items: center;">Reset</a>
                 @endif
             </form>

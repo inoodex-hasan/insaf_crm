@@ -22,6 +22,19 @@
 <div class="panel mt-6">
     <div class="mb-5">
         <form action="{{ route('admin.applications.index') }}" method="GET" style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+            @foreach(['tracking_status', 'app_created_by', 'final_payment', 'country_id', 'intake', 'year', 'date_type', 'from_date', 'to_date'] as $hiddenParam)
+                @if(request()->filled($hiddenParam))
+                    <input type="hidden" name="{{ $hiddenParam }}" value="{{ request($hiddenParam) }}">
+                @endif
+            @endforeach
+            @if(!(auth()->check() && (auth()->user()->isAdminOrSuperAdmin() || auth()->user()->hasAnyRole(['administration', 'administrator', 'admin', 'super-admin', 'superadmin']))))
+                @if(request()->filled('created_by'))
+                    <input type="hidden" name="created_by" value="{{ request('created_by') }}">
+                @endif
+                @if(request()->filled('collected_by'))
+                    <input type="hidden" name="collected_by" value="{{ request('collected_by') }}">
+                @endif
+            @endif
 
             <!-- Toolbar: KPI summary & Primary Quick Filters / Search -->
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; width: 100%; border-bottom: 1px solid #e0e6ed; padding-bottom: 16px; margin-bottom: 12px;" class="dark:border-[#1b2e4b]">
@@ -78,7 +91,7 @@
                         </button>
                     </div>
 
-                    @if(request('search') || request('status') || request('offer_letter') || request('visa_status') || request('emgs_score') || request('security_deposit') || request('cvu_fee') || request('created_by'))
+                    @if(request('search') || request('status') || request('offer_letter') || request('visa_status') || request('emgs_score') || request('security_deposit') || request('cvu_fee') || request('final_payment') || request('created_by') || request('collected_by') || request('app_created_by') || request('tracking_status') || request('country_id') || request('intake') || request('year') || request('from_date') || request('to_date'))
                         <a href="{{ route('admin.applications.index') }}" class="btn btn-outline-danger btn-sm text-xs" style="height: 36px; display: inline-flex; align-items: center;">Reset</a>
                     @endif
                 </div>

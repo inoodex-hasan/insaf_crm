@@ -7,6 +7,7 @@ use App\Models\ApplicationSettingItem;
 use App\Models\CountryRemark;
 use App\Models\CourseIntake;
 use App\Models\Currency;
+use App\Models\MobileMenu;
 use App\Models\ProgramLevel;
 use App\Models\ProgramRequirement;
 use App\Models\Setting;
@@ -523,5 +524,91 @@ class AdminUtilityApiController extends BaseApiController
         $item->delete();
 
         return $this->sendResponse(null, 'Application setting item deleted successfully.');
+    }
+
+    // =========================================================================
+    // Mobile App Menu Access (Role-Based)
+    // =========================================================================
+
+    /**
+     * Return active mobile menu items allowed for the authenticated user.
+     */
+    public function myMobileMenus(Request $request): JsonResponse
+    {
+        $items = MobileMenu::itemsForUser($request->user())
+            ->map(fn (MobileMenu $menu) => [
+                'id' => $menu->id,
+                'key' => $menu->key,
+                'label' => $menu->label,
+                'sort_order' => $menu->sort_order,
+            ])
+            ->values();
+
+        return $this->sendResponse($items, 'Mobile menus retrieved successfully.');
+    }
+
+    /**
+     * Return all mobile menus with assignment status for a specific role.
+     */
+    public function roleMobileMenus(Role $role): JsonResponse
+    {
+        $this->authorize('*admin');
+
+        $isAdminRole = in_array($role->slug, MobileMenu::ADMIN_ROLE_SLUGS, true);
+        $assignedIds = DB::table('mobile_menu_role')
+            ->where('role_id', $role->id)
+            ->pluck('mobile_menu_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $menus = MobileMenu::ordered()->get()->map(fn (MobileMenu $menu) => [
+            'id' => $menu->id,
+            'key' => $menu->key,
+            'label' => $menu->label,
+            'sort_order' => $menu->sort_order,
+            'is_active' => $menu->is_active,
+            'allowed' => $isAdminRole || in_array((int) $menu->id, $assignedIds, true),
+        ])->values();
+
+        return $this->sendResponse([
+            'role' => [
+                'id' => $role->id,
+                'name' => $role->name,
+                'slug' => $role->slug,
+                'always_all' => $isAdminRole,
+            ],
+            'menus' => $menus,
+        ], 'Role mobile menus retrieved successfully.');
+    }
+
+    /**
+     * Sync allowed mobile menus for a specific role.
+     * Body: { "menu_keys": ["leads", "search_program", ...] } OR { "menu_ids": [1, 6, ...] }
+     */
+    public function updateRoleMobileMenus(Request $request, Role $role): JsonResponse
+    {
+        $this->authorize('*admin');
+
+        if (in_array($role->slug, MobileMenu::ADMIN_ROLE_SLUGS, true)) {
+            return $this->sendError('Admin and Super Admin roles always receive all active mobile menus.', [], 422);
+        }
+
+        $validated = $request->validate([
+            'menu_keys' => ['nullable', 'array'],
+            'menu_keys.*' => ['string', 'exists:mobile_menus,key'],
+            'menu_ids' => ['nullable', 'array'],
+            'menu_ids.*' => ['integer', 'exists:mobile_menus,id'],
+        ]);
+
+        if (array_key_exists('menu_keys', $validated)) {
+            $menuIds = MobileMenu::whereIn('key', $validated['menu_keys'] ?? [])->pluck('id')->all();
+        } else {
+            $menuIds = $validated['menu_ids'] ?? [];
+        }
+
+        $role->belongsToMany(MobileMenu::class, 'mobile_menu_role', 'role_id', 'mobile_menu_id')
+            ->sync($menuIds);
+
+        return $this->roleMobileMenus($role);
     }
 }

@@ -232,6 +232,12 @@ Route::prefix('dashboard/roles')->name('tyro-dashboard.roles.')->middleware(['au
     Route::delete('{id}', [LocalRoleController::class, 'destroy'])->name('destroy');
 });
 
+// Mobile Menu Role Access Matrix
+Route::prefix('dashboard/mobile-menus')->name('admin.mobile-menus.')->middleware(['auth', 'can:manage-roles'])->group(function () {
+    Route::get('/', [App\Http\Controllers\Admin\MobileMenuController::class, 'index'])->name('index');
+    Route::put('/', [App\Http\Controllers\Admin\MobileMenuController::class, 'update'])->name('update');
+});
+
 // Marketing - Lead & Campaign Management
 Route::prefix('dashboard/marketing')->name('admin.marketing.')->group(function () {
     Route::get('leads/get-universities', [LeadController::class, 'getUniversities'])->name('leads.get-universities');
