@@ -181,6 +181,8 @@ class LeadController extends Controller
             'preferred_country' => 'nullable|exists:countries,id',
             'preferred_course' => 'nullable|exists:courses,id',
             'source' => 'nullable|string|max:255',
+            'status' => 'nullable|string',
+            'office_visit_date' => 'nullable|date',
             'priority' => 'nullable|in:low,medium,high',
             'next_follow_up_at' => 'nullable|date',
             'notes' => 'nullable|string',

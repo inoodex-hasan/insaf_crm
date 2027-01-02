@@ -134,6 +134,7 @@ class LeadApiController extends BaseApiController
             'preferred_country' => 'nullable|exists:countries,id',
             'preferred_course' => 'nullable|exists:courses,id',
             'source' => 'nullable|string|max:255',
+            'status' => 'nullable|string',
             'priority' => 'nullable|in:low,medium,high',
             'next_follow_up_at' => 'nullable|date_format:Y-m-d',
             'office_visit_date' => 'nullable|date_format:Y-m-d',
