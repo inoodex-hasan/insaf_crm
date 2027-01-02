@@ -268,6 +268,7 @@ Route::prefix('v1')->group(function () {
             Route::get('country-remarks', [StudentApiController::class, 'countryRemarks']);
             Route::get('{student}', [StudentApiController::class, 'show']);
             Route::get('{student}/pdf', [StudentApiController::class, 'downloadPdf']);
+            Route::get('{student}/documents/{index}/download', [StudentApiController::class, 'downloadDocument']);
             Route::put('{student}', [StudentApiController::class, 'update']);
             Route::patch('{student}/quick-update', [StudentApiController::class, 'quickUpdate']);
             Route::post('{student}/activities', [StudentApiController::class, 'storeActivity']);

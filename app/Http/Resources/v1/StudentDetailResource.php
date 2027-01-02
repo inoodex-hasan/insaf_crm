@@ -26,7 +26,7 @@ class StudentDetailResource extends JsonResource
             : null;
 
         // Build document URLs safely
-        $formatDoc = function (array $doc, string $defaultName): array {
+        $formatDoc = function (array $doc, string $defaultName, int|string $index, string $type): array {
             $path = $doc['path'] ?? '';
             $name = $doc['name'] ?? $defaultName;
             $ext = strtolower(pathinfo($path ?: $name, PATHINFO_EXTENSION));
@@ -38,11 +38,13 @@ class StudentDetailResource extends JsonResource
                 'jpeg' => 'image/jpeg',
                 'png' => 'image/png',
             ];
+            $query = $type === 'translation_documents' ? '?type=translation_documents' : '';
 
             return [
                 'name' => $name,
                 'path' => $path,
                 'url' => !empty($path) ? Storage::disk('public')->url($path) : null,
+                'download_url' => !empty($path) ? url("/api/v1/students/{$this->id}/documents/{$index}/download{$query}") : null,
                 'file_type' => $ext !== '' ? $ext : null,
                 'mime_type' => $mimeMap[$ext] ?? ($ext !== '' ? 'application/octet-stream' : null),
             ];
@@ -50,18 +52,18 @@ class StudentDetailResource extends JsonResource
 
         $formattedDocuments = [];
         if (!empty($this->documents) && is_array($this->documents)) {
-            foreach ($this->documents as $doc) {
+            foreach ($this->documents as $idx => $doc) {
                 if (is_array($doc)) {
-                    $formattedDocuments[] = $formatDoc($doc, 'Document');
+                    $formattedDocuments[] = $formatDoc($doc, 'Document', $idx, 'documents');
                 }
             }
         }
 
         $formattedTranslationDocs = [];
         if (!empty($this->translation_documents) && is_array($this->translation_documents)) {
-            foreach ($this->translation_documents as $tdoc) {
+            foreach ($this->translation_documents as $idx => $tdoc) {
                 if (is_array($tdoc)) {
-                    $formattedTranslationDocs[] = $formatDoc($tdoc, 'Translation Document');
+                    $formattedTranslationDocs[] = $formatDoc($tdoc, 'Translation Document', $idx, 'translation_documents');
                 }
             }
         }
@@ -220,7 +222,7 @@ class StudentDetailResource extends JsonResource
                 ];
             }),
 
-            'created_at' => $this->created_at?->toIso8601String(),
+            'created_at' => $this->created_at?->format('Y-m-d'),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }

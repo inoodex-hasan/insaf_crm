@@ -517,6 +517,43 @@ class StudentApiController extends BaseApiController
         $request->merge(['course_intake_id' => $intake->id]);
     }
 
+    /**
+     * Stream or download a student's uploaded document through authenticated API route.
+     */
+    public function downloadDocument(Request $request, Student $student, int $index)
+    {
+        $type = $request->get('type') === 'translation_documents' ? 'translation_documents' : 'documents';
+        $docs = $student->{$type} ?? [];
+
+        if (!is_array($docs) || !isset($docs[$index]) || empty($docs[$index]['path'])) {
+            return $this->sendError('Document not found.', [], 404);
+        }
+
+        $doc = $docs[$index];
+        $path = $doc['path'];
+
+        if (!Storage::disk('public')->exists($path)) {
+            return $this->sendError('Document file not found on server.', [], 404);
+        }
+
+        $name = $doc['name'] ?? basename($path);
+        $ext = strtolower(pathinfo($path ?: $name, PATHINFO_EXTENSION));
+        $mimeMap = [
+            'pdf' => 'application/pdf',
+            'doc' => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+        ];
+        $contentType = $mimeMap[$ext] ?? 'application/octet-stream';
+        $disposition = $request->boolean('download') ? 'attachment' : 'inline';
+
+        return Storage::disk('public')->response($path, $name, [
+            'Content-Type' => $contentType,
+        ], $disposition);
+    }
+
     private function sanitizeFilename(string $filename): string
     {
         $filename = strip_tags($filename);

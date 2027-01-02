@@ -55,7 +55,7 @@ class LeadResource extends JsonResource
                 ];
             }),
 
-            'created_at' => $this->created_at?->toIso8601String(),
+            'created_at' => $this->created_at?->format('Y-m-d'),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
     }
