@@ -19,6 +19,8 @@ class StudentResource extends JsonResource
             'last_name' => $this->last_name,
             'email' => $this->email,
             'phone' => $this->phone,
+            'whatsapp_username' => $this->whatsapp_username,
+            'whatsapp_url' => $this->whatsapp_url,
             'plain_password' => $this->plain_password,
             'passport_number' => $this->passport_number,
             'passport_validity' => $this->passport_validity?->format('Y-m-d'),

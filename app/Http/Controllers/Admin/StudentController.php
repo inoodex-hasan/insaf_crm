@@ -22,6 +22,7 @@ class StudentController extends Controller
                 $q->where('first_name', 'like', "%{$search}%")
                     ->orWhere('last_name', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('whatsapp_username', 'like', '%' . ltrim($search, '@') . '%')
                     ->orWhere('email', 'like', "%{$search}%");
             });
         }
@@ -317,7 +318,8 @@ class StudentController extends Controller
             'father_name' => ['nullable', 'string', 'max:255'],
             'passport_number' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['required', 'string', 'max:50'],
+            'phone' => ['nullable', 'required_without:whatsapp_username', 'string', 'max:50'],
+            'whatsapp_username' => ['nullable', 'required_without:phone', 'string', 'max:100'],
             'dob' => ['nullable', 'date'],
             'country_id' => ['nullable', 'exists:countries,id'],
             // 'current_stage' => [

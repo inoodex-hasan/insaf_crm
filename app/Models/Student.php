@@ -17,6 +17,7 @@ class Student extends Model
         'passport_validity',
         'email',
         'phone',
+        'whatsapp_username',
         'dob',
         'password',
         'plain_password',
@@ -179,6 +180,30 @@ class Student extends Model
     public function latestCosting()
     {
         return $this->hasOne(StudentCosting::class)->latestOfMany();
+    }
+
+    public function setWhatsappUsernameAttribute($value): void
+    {
+        $clean = ltrim(trim((string) $value), '@');
+        $this->attributes['whatsapp_username'] = $clean !== '' ? $clean : null;
+    }
+
+    public function getWhatsappUrlAttribute(): ?string
+    {
+        if (!empty($this->whatsapp_username)) {
+            return 'https://wa.me/' . rawurlencode(ltrim(trim($this->whatsapp_username), '@'));
+        }
+
+        $cleanPhone = preg_replace('/[^0-9]/', '', (string) ($this->phone ?? ''));
+        if ($cleanPhone === '') {
+            return null;
+        }
+
+        if (str_starts_with($cleanPhone, '01') && strlen($cleanPhone) === 11) {
+            $cleanPhone = '88' . $cleanPhone;
+        }
+
+        return 'https://wa.me/' . $cleanPhone;
     }
 
     public function logActivity(string $type, string $title, ?string $description = null, array $properties = []): StudentActivity

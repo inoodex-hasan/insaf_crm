@@ -15,6 +15,7 @@ class Lead extends Model
         'student_name',
         'email',
         'phone',
+        'whatsapp_username',
         'current_education',
         'preferred_country',
         'preferred_course',
@@ -138,6 +139,30 @@ class Lead extends Model
     public function country()
     {
         return $this->belongsTo(Country::class, 'preferred_country');
+    }
+
+    public function setWhatsappUsernameAttribute($value): void
+    {
+        $clean = ltrim(trim((string) $value), '@');
+        $this->attributes['whatsapp_username'] = $clean !== '' ? $clean : null;
+    }
+
+    public function getWhatsappUrlAttribute(): ?string
+    {
+        if (!empty($this->whatsapp_username)) {
+            return 'https://wa.me/' . rawurlencode(ltrim(trim($this->whatsapp_username), '@'));
+        }
+
+        $cleanPhone = preg_replace('/[^0-9]/', '', (string) ($this->phone ?? ''));
+        if ($cleanPhone === '') {
+            return null;
+        }
+
+        if (str_starts_with($cleanPhone, '01') && strlen($cleanPhone) === 11) {
+            $cleanPhone = '88' . $cleanPhone;
+        }
+
+        return 'https://wa.me/' . $cleanPhone;
     }
 
     public function course()

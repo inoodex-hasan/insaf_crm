@@ -16,6 +16,8 @@ class LeadResource extends JsonResource
             'id' => $this->id,
             'student_name' => $this->student_name,
             'phone' => $this->phone,
+            'whatsapp_username' => $this->whatsapp_username,
+            'whatsapp_url' => $this->whatsapp_url,
             'email' => $this->email,
             'current_education' => $this->current_education,
             'source' => $this->source,

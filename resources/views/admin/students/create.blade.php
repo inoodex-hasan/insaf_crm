@@ -147,12 +147,21 @@
                         <span class="text-danger text-sm">{{ $message }}</span>
                     @enderror
                 </div>
-                <div class="form-group">
-                    <label for="phone">Phone <span class="text-danger">*</span></label>
-                    <input type="text" name="phone" id="phone" class="form-input" required value="{{ old('phone', $lead->phone ?? '') }}" />
-                    @error('phone')
-                        <span class="text-danger text-sm">{{ $message }}</span>
-                    @enderror
+                <div class="form-group" x-data="{ contactType: '{{ old('whatsapp_username', $lead->whatsapp_username ?? '') && !old('phone', $lead->phone ?? '') ? 'whatsapp_username' : 'phone' }}' }">
+                    <label :for="contactType">
+                        <span x-text="contactType === 'phone' ? 'Phone / WhatsApp Number' : 'WhatsApp User ID'"></span>
+                        <span class="text-danger">*</span>
+                    </label>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <select x-model="contactType" class="form-select" style="width: 150px; flex-shrink: 0;">
+                            <option value="phone">Phone Number</option>
+                            <option value="whatsapp_username">User ID</option>
+                        </select>
+                        <input x-show="contactType === 'phone'" type="text" name="phone" id="phone" class="form-input" style="flex: 1; min-width: 0;" value="{{ old('phone', $lead->phone ?? '') }}" />
+                        <input x-show="contactType === 'whatsapp_username'" x-cloak type="text" name="whatsapp_username" id="whatsapp_username" class="form-input" style="flex: 1; min-width: 0;" value="{{ old('whatsapp_username', $lead->whatsapp_username ?? '') }}" />
+                    </div>
+                    @error('phone') <span class="text-danger text-sm">{{ $message }}</span> @enderror
+                    @error('whatsapp_username') <span class="text-danger text-sm">{{ $message }}</span> @enderror
                 </div>
                 <div class="form-group">
                     <label for="sponsor_phone">Sponsor Phone</label>

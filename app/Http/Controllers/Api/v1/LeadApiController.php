@@ -36,6 +36,7 @@ class LeadApiController extends BaseApiController
             $query->where(function ($q) use ($search) {
                 $q->where('student_name', 'like', "%{$search}%")
                     ->orWhere('phone', 'like', "%{$search}%")
+                    ->orWhere('whatsapp_username', 'like', '%' . ltrim($search, '@') . '%')
                     ->orWhere('email', 'like', "%{$search}%");
             });
         }
@@ -126,7 +127,8 @@ class LeadApiController extends BaseApiController
 
         $validated = $request->validate([
             'student_name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
+            'phone' => 'nullable|required_without:whatsapp_username|string|max:20',
+            'whatsapp_username' => 'nullable|required_without:phone|string|max:100',
             'email' => 'nullable|email|max:255',
             'current_education' => 'nullable|string|max:255',
             'preferred_country' => 'nullable|exists:countries,id',
@@ -186,7 +188,8 @@ class LeadApiController extends BaseApiController
 
         $validated = $request->validate([
             'student_name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
+            'phone' => 'nullable|required_without:whatsapp_username|string|max:20',
+            'whatsapp_username' => 'nullable|required_without:phone|string|max:100',
             'email' => 'nullable|email|max:255',
             'current_education' => 'nullable|string|max:255',
             'preferred_country' => 'nullable|exists:countries,id',

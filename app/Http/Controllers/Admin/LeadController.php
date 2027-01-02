@@ -124,7 +124,8 @@ class LeadController extends Controller
         if ($request->has('search') && $request->search != '') {
             $query->where(function ($q) use ($request) {
                 $q->where('student_name', 'like', '%' . $request->search . '%')
-                    ->orWhere('phone', 'like', '%' . $request->search . '%');
+                    ->orWhere('phone', 'like', '%' . $request->search . '%')
+                    ->orWhere('whatsapp_username', 'like', '%' . ltrim($request->search, '@') . '%');
             });
         }
 
@@ -173,7 +174,8 @@ class LeadController extends Controller
     {
         $validated = $request->validate([
             'student_name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
+            'phone' => 'nullable|required_without:whatsapp_username|string|max:20',
+            'whatsapp_username' => 'nullable|required_without:phone|string|max:100',
             'email' => 'nullable|email|max:255',
             'current_education' => 'nullable|string|max:255',
             'preferred_country' => 'nullable|exists:countries,id',
@@ -249,7 +251,8 @@ class LeadController extends Controller
 
         $validated = $request->validate([
             'student_name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
+            'phone' => 'nullable|required_without:whatsapp_username|string|max:20',
+            'whatsapp_username' => 'nullable|required_without:phone|string|max:100',
             'email' => 'nullable|email|max:255',
             'current_education' => 'nullable|string|max:255',
             'preferred_country' => 'nullable|string|exists:countries,id',
