@@ -16,6 +16,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -256,6 +257,95 @@ class ApiStudentDossierAndNotificationTest extends TestCase
         $this->assertCount(1, $response->json('data.student_payment_statuses'));
     }
 
+    public function test_student_document_index_and_delete_endpoint(): void
+    {
+        $this->createApiSchema();
+        Storage::fake('public');
+
+        Storage::disk('public')->put('documents/students/doc0.pdf', 'pdf-0');
+        Storage::disk('public')->put('documents/students/doc1.pdf', 'pdf-1');
+        Storage::disk('public')->put('documents/students/translations/trans0.pdf', 'trans-0');
+
+        $userId = DB::table('users')->insertGetId([
+            'name' => 'Consultant',
+            'email' => 'doc-consultant@example.com',
+            'password' => 'hashed',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $studentId = DB::table('students')->insertGetId([
+            'first_name' => 'Alex',
+            'last_name' => 'Doc',
+            'phone' => '0123456789',
+            'documents' => json_encode([
+                ['name' => 'First.pdf', 'path' => 'documents/students/doc0.pdf'],
+                ['name' => 'Second.pdf', 'path' => 'documents/students/doc1.pdf'],
+            ]),
+            'translation_documents' => json_encode([
+                ['name' => 'Trans.pdf', 'path' => 'documents/students/translations/trans0.pdf'],
+            ]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $student = Student::findOrFail($studentId);
+        $resourceStudent = new class extends Student
+        {
+            public function getAvailableRemarksAttribute(): array
+            {
+                return [];
+            }
+
+            public function getTotalPaidAmountAttribute(): float
+            {
+                return 0.0;
+            }
+        };
+        $resourceStudent->setRawAttributes($student->getAttributes());
+        $resource = (new StudentDetailResource($resourceStudent))->resolve(new Request());
+        $this->assertSame(0, $resource['documents'][0]['index']);
+        $this->assertSame(1, $resource['documents'][1]['index']);
+        $this->assertSame(0, $resource['translation_documents'][0]['index']);
+
+        $user = new class extends User
+        {
+            public function hasRole(string $role): bool
+            {
+                return $role === 'consultant';
+            }
+        };
+        $user->forceFill(['id' => $userId, 'name' => 'Consultant']);
+
+        // Delete general document at index 0 -> doc1 shifts to index 0
+        $this->actingAs($user, 'sanctum')
+            ->deleteJson("/api/v1/students/{$studentId}/documents/0")
+            ->assertOk()
+            ->assertJsonPath('data.type', 'documents')
+            ->assertJsonPath('data.remaining_count', 1);
+
+        Storage::disk('public')->assertMissing('documents/students/doc0.pdf');
+        Storage::disk('public')->assertExists('documents/students/doc1.pdf');
+
+        $student->refresh();
+        $this->assertCount(1, $student->documents);
+        $this->assertSame('Second.pdf', $student->documents[0]['name']);
+
+        // Delete translation document at index 0
+        $this->deleteJson("/api/v1/students/{$studentId}/documents/0?type=translation_documents")
+            ->assertOk()
+            ->assertJsonPath('data.type', 'translation_documents')
+            ->assertJsonPath('data.remaining_count', 0);
+
+        Storage::disk('public')->assertMissing('documents/students/translations/trans0.pdf');
+        $student->refresh();
+        $this->assertCount(0, $student->translation_documents);
+        $this->assertCount(1, $student->documents);
+
+        // Non-existent index returns 404
+        $this->deleteJson("/api/v1/students/{$studentId}/documents/99")
+            ->assertNotFound();
+    }
+
     private function createApiSchema(): void
     {
         Schema::dropIfExists('notifications');
@@ -282,6 +372,8 @@ class ApiStudentDossierAndNotificationTest extends TestCase
             $table->string('first_name');
             $table->string('last_name');
             $table->string('phone');
+            $table->json('documents')->nullable();
+            $table->json('translation_documents')->nullable();
             $table->timestamps();
         });
         Schema::create('student_activities', function (Blueprint $table) {

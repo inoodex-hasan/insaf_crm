@@ -554,6 +554,31 @@ class StudentApiController extends BaseApiController
         ], $disposition);
     }
 
+    /**
+     * Delete a single uploaded student document by 0-based index.
+     */
+    public function deleteDocument(Request $request, Student $student, int $index): JsonResponse
+    {
+        $type = $request->get('type') === 'translation_documents' ? 'translation_documents' : 'documents';
+        $docs = $student->{$type} ?? [];
+
+        if (!is_array($docs) || !isset($docs[$index])) {
+            return $this->sendError('Document not found.', [], 404);
+        }
+
+        if (!empty($docs[$index]['path']) && Storage::disk('public')->exists($docs[$index]['path'])) {
+            Storage::disk('public')->delete($docs[$index]['path']);
+        }
+
+        unset($docs[$index]);
+        $student->update([$type => array_values($docs)]);
+
+        return $this->sendResponse([
+            'type' => $type,
+            'remaining_count' => count($docs),
+        ], 'Document deleted successfully.');
+    }
+
     private function sanitizeFilename(string $filename): string
     {
         $filename = strip_tags($filename);

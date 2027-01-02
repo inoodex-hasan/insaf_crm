@@ -41,6 +41,7 @@ class StudentDetailResource extends JsonResource
             $query = $type === 'translation_documents' ? '?type=translation_documents' : '';
 
             return [
+                'index' => (int) $index,
                 'name' => $name,
                 'path' => $path,
                 'url' => !empty($path) ? Storage::disk('public')->url($path) : null,
